@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
+  PanResponder,
   Text,
   View,
   StatusBar,
@@ -13,31 +14,22 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Path, Circle, Line, Polygon, Rect, G, Defs, Ellipse, Text as SvgText } from 'react-native-svg';
+import Svg, { Path, Circle, Polygon, Rect } from 'react-native-svg';
 import { colors } from '../theme/colors';
-import PregnancyScreen from './PregnancyScreen';
-import PostmenopauseScreen from './PostmenopauseScreen';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useTheme } from '../context/ThemeContext';
-import {
-  saveActiveHealthModeSafe,
-  getCachedActiveHealthMode,
-  saveHealthProfileSafe,
-  getHealthProfileSafe,
-} from '../utils/storage';
-import cycleService, {
-  computeLocalFertilityPrediction,
-} from '../services/cycleService';
+import { getHealthProfileSafe } from '../utils/storage';
+import cycleService, { computeLocalFertilityPrediction } from '../services/cycleService';
 import streakService from '../services/streakService';
 import partnerService from '../services/partnerService';
 import AppBottomSheet from '../components/AppBottomSheet';
 import StreakModal from '../components/StreakModal';
 import PartnerSyncModal from '../components/PartnerSyncModal';
 import EducationArticleModals from '../components/EducationArticleModals';
-import StageEducationSection from '../components/StageEducationSection';
 import { getUserBookings } from '../services/telemedicineService';
 import notificationService from '../services/notificationService';
+import DailyCheckInFlow from '../components/DailyCheckInFlow';
 
 /**
  * Curated Clinical Articles for Cycle & Period Insights
@@ -167,131 +159,37 @@ function HomeContentRail({ wide, children, style }) {
  * Circular profile avatar, user name & age, streak badge and Bell button with unread count.
  */
 function AestheticTopHeader({
-  user,
   onOpenProfile,
   onOpenNotifications,
+  onOpenCalendar,
   onOpenStreak,
   streakCount = 1,
   unreadNotificationsCount = 0,
 }) {
   const { isDarkMode, theme } = useTheme();
-  const userName = user?.name || 'Alison Barry';
-  const userAge = useMemo(() => {
-    if (user?.date_of_birth) {
-      try {
-        const birthDate = new Date(user.date_of_birth);
-        const ageDiffMs = Date.now() - birthDate.getTime();
-        const ageDate = new Date(ageDiffMs);
-        const calculatedAge = Math.abs(ageDate.getUTCFullYear() - 1970);
-        if (!isNaN(calculatedAge) && calculatedAge > 10 && calculatedAge < 100) {
-          return `${calculatedAge} years`;
-        }
-      } catch { }
-    }
-    if (user?.health_profile?.age) {
-      return `${user.health_profile.age} years`;
-    }
-    return '27 years';
-  }, [user?.date_of_birth, user?.health_profile?.age]);
 
   return (
-    <View className="flex-row items-center justify-between px-6 pt-2 pb-3">
-      {/* Left: User Avatar & Name/Age */}
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 4, paddingBottom: 12 }}>
       <TouchableOpacity
         activeOpacity={0.8}
-        className="flex-row items-center gap-3"
-        onPress={onOpenProfile}
+        style={{ height: 42, paddingHorizontal: 12, borderRadius: 22, backgroundColor: isDarkMode ? '#2B2B2B' : '#FFFFFF', borderWidth: 1, borderColor: isDarkMode ? '#363636' : 'rgba(229, 231, 235, 0.6)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}
+        onPress={onOpenStreak}
+        accessibilityRole="button"
+        accessibilityLabel={`Current streak: ${streakCount} days`}
       >
-        <View
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 24,
-            overflow: 'hidden',
-            borderWidth: 2,
-            borderColor: isDarkMode ? '#363636' : '#FFFFFF',
-            backgroundColor: isDarkMode ? '#2B2B2B' : '#F3F4F6',
-          }}
-        >
-          <Image
-            source={{
-              uri:
-                user?.avatar_url ||
-                'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
-            }}
-            style={{ width: '100%', height: '100%', borderRadius: 24 }}
-            resizeMode="cover"
-          />
-        </View>
-        <View>
-          <Text style={{ fontSize: 16, fontWeight: '900', color: theme.textPrimary, letterSpacing: -0.3 }}>{userName}</Text>
-          <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textSecondary, marginTop: 2 }}>{userAge}</Text>
-        </View>
+        <Ionicons name="flame" size={16} color={colors.primary} />
+        <Text style={{ fontSize: 12, fontWeight: '900', color: theme.textPrimary, marginLeft: 6 }}>{streakCount}</Text>
       </TouchableOpacity>
-
-      {/* Right: Streak Badge & Notifications Circular Action Buttons */}
-      <View className="flex-row items-center gap-2">
-        {/* Streak Badge Button (matching Profile Screen) */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={{
-            height: 44,
-            paddingHorizontal: 14,
-            borderRadius: 22,
-            backgroundColor: isDarkMode ? '#2B2B2B' : '#FFFFFF',
-            borderWidth: 1,
-            borderColor: isDarkMode ? '#363636' : 'rgba(229, 231, 235, 0.6)',
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onPress={onOpenStreak}
-          accessibilityLabel="Current Streak"
-        >
-          <Ionicons name="flash" size={16} color={isDarkMode ? '#FCD34D' : '#111827'} />
-          <Text style={{ fontSize: 12, fontWeight: '900', color: theme.textPrimary, marginLeft: 6 }}>{streakCount}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+        <TouchableOpacity onPress={onOpenCalendar} accessibilityRole="button" accessibilityLabel="Open cycle calendar" style={{ width: 34, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="calendar-outline" size={19} color={theme.textPrimary} />
         </TouchableOpacity>
-
-        {/* Notifications Bell Button */}
-        <TouchableOpacity
-          activeOpacity={0.75}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: isDarkMode ? '#2B2B2B' : '#FFFFFF',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderWidth: 1,
-            borderColor: isDarkMode ? '#363636' : 'rgba(229, 231, 235, 0.6)',
-            position: 'relative',
-          }}
-          onPress={onOpenNotifications}
-          accessibilityLabel="Notifications"
-        >
-          <Ionicons name="notifications-outline" size={20} color={isDarkMode ? '#FFFFFF' : '#1E293B'} />
-          {unreadNotificationsCount > 0 && (
-            <View
-              style={{
-                position: 'absolute',
-                top: 2,
-                right: 2,
-                minWidth: 16,
-                height: 16,
-                borderRadius: 8,
-                backgroundColor: '#DC2626',
-                borderWidth: 1.5,
-                borderColor: theme.card,
-                alignItems: 'center',
-                justifyContent: 'center',
-                paddingHorizontal: 2,
-              }}
-            >
-              <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '800', lineHeight: 11 }}>
-                {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
-              </Text>
-            </View>
-          )}
+        <TouchableOpacity onPress={onOpenNotifications} accessibilityRole="button" accessibilityLabel={`Notifications${unreadNotificationsCount ? `, ${unreadNotificationsCount} unread` : ''}`} style={{ width: 34, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="notifications-outline" size={19} color={theme.textPrimary} />
+          {unreadNotificationsCount > 0 && <View style={{ position: 'absolute', top: 5, right: 5, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.primary }} />}
+        </TouchableOpacity>
+        <TouchableOpacity onPress={onOpenProfile} accessibilityRole="button" accessibilityLabel="Open profile" style={{ width: 42, height: 42, borderRadius: 22, backgroundColor: isDarkMode ? '#F2F2F2' : '#111111', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="person" size={20} color={isDarkMode ? '#111111' : '#FFFFFF'} />
         </TouchableOpacity>
       </View>
     </View>
@@ -300,11 +198,8 @@ function AestheticTopHeader({
 
 export default function HomeScreen({
   navigation,
-  initialMode = 'cycle',
-  healthProfile = null,
-  onOpenAIAssistant,
 }) {
-  const { user, updateProfile } = useAuth();
+  const { user } = useAuth();
   const { isDarkMode, theme } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
   let showToastSuccess = null;
@@ -313,30 +208,26 @@ export default function HomeScreen({
     showToastSuccess = toast?.showSuccess;
   } catch (e) { }
 
-  const [activeHealthMode, setActiveHealthMode] = useState(() => {
-    const cached = typeof getCachedActiveHealthMode === 'function' ? getCachedActiveHealthMode() : null;
-    if (cached) return cached;
-    if (initialMode) return initialMode;
-    if (healthProfile?.stage) return healthProfile.stage;
-    if (user?.health_profile?.stage) return user.health_profile.stage;
-    if (user?.pregnancy_mode) return 'pregnancy';
-    return 'cycle';
-  });
-
-  useEffect(() => {
-    if (initialMode) setActiveHealthMode(initialMode);
-  }, [initialMode]);
-
-  const isPregnancyMode = activeHealthMode === 'pregnancy';
-  const isPostmenopauseMode =
-    activeHealthMode === 'postmenopause' || activeHealthMode === 'perimenopause';
-
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showDailyCheckIn, setShowDailyCheckIn] = useState(false);
+  const [hasCheckedInToday, setHasCheckedInToday] = useState(false);
+  const [isDailyCheckInStatusLoading, setIsDailyCheckInStatusLoading] = useState(true);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [showStreakModal, setShowStreakModal] = useState(false);
   const [showPartnerModal, setShowPartnerModal] = useState(false);
   const [partnerStatus, setPartnerStatus] = useState(null);
   const [isPartnerCardDismissed, setIsPartnerCardDismissed] = useState(false);
+  const [cycleSnapshot, setCycleSnapshot] = useState(null);
+  const [selectedCycleDate, setSelectedCycleDate] = useState(() => new Date());
+  const [isCycleLoading, setIsCycleLoading] = useState(true);
+  const cycleSwipeResponder = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 20 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
+    onPanResponderRelease: (_, gesture) => {
+      if (Math.abs(gesture.dx) < 40) return;
+      const dayOffset = gesture.dx < 0 ? 1 : -1;
+      setSelectedCycleDate((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() + dayOffset));
+    },
+  })).current;
   const isWideHome = windowWidth >= 820;
   const homeCardWidth = isWideHome
     ? (windowWidth >= 1200 ? '31.5%' : '48%')
@@ -379,23 +270,86 @@ export default function HomeScreen({
     reloadPartnerStatus();
   }, [user?.id, isRefreshing]);
 
+  useEffect(() => {
+    let cancelled = false;
+    const loadCycleSnapshot = async () => {
+      if (!cancelled) setIsCycleLoading(true);
+      try {
+        const [storedProfile, history] = await Promise.all([
+          getHealthProfileSafe(),
+          cycleService.getCycleHistory(),
+        ]);
+        const statusDate = new Date();
+        const localToday = `${statusDate.getFullYear()}-${String(statusDate.getMonth() + 1).padStart(2, '0')}-${String(statusDate.getDate()).padStart(2, '0')}`;
+        const checkedInToday = (history?.logs || []).some((entry) => {
+          const entryDate = String(entry?.date || entry?.logged_at || entry?.created_at || '').slice(0, 10);
+          return entryDate === localToday && (entry?.isDailyCheckIn === true || String(entry?.notes || '').includes('[DAILY_CHECK_IN]'));
+        });
+        if (!cancelled) {
+          setHasCheckedInToday(checkedInToday);
+          setIsDailyCheckInStatusLoading(false);
+        }
+        const fallbackProfile = {
+          cycleLength: Number(storedProfile?.cycleLength || user?.health_profile?.cycleLength || 28),
+          periodDuration: Number(storedProfile?.periodDuration || user?.health_profile?.periodDuration || 5),
+          lastPeriodDate: storedProfile?.lastPeriodDate || user?.health_profile?.lastPeriodDate || null,
+        };
+        const profile = cycleService.getPersonalizedCycleProfile(history?.logs || [], fallbackProfile);
+        if (!profile?.lastPeriodDate) {
+          if (!cancelled) {
+            setCycleSnapshot(null);
+            setIsCycleLoading(false);
+          }
+          return;
+        }
+        let prediction = computeLocalFertilityPrediction(
+          profile.lastPeriodDate,
+          profile.periodDuration,
+          profile.cycleLength
+        );
+        if (typeof cycleService?.getFertilityPrediction === 'function') {
+          try {
+            prediction = await cycleService.getFertilityPrediction({
+              cycleLength: profile.cycleLength,
+              periodDuration: profile.periodDuration,
+              lastPeriodDate: profile.lastPeriodDate,
+            }) || prediction;
+          } catch (_) { }
+        }
+        const periodDateKeys = (history?.logs || [])
+          .filter((entry) => entry?.isPeriodDay || (entry?.flow && !['none', 'no', 'false'].includes(String(entry.flow).toLowerCase())))
+          .map((entry) => String(entry.date || entry.startDate || '').slice(0, 10))
+          .filter(Boolean);
+        if (!cancelled) {
+          setCycleSnapshot({
+            ...prediction,
+            periodDateKeys,
+            lastPeriodDate: profile.lastPeriodDate,
+            cycleLength: profile.cycleLength,
+            periodDuration: profile.periodDuration,
+          });
+          setIsCycleLoading(false);
+        }
+      } catch (_) {
+        if (!cancelled) {
+          setIsDailyCheckInStatusLoading(false);
+          setCycleSnapshot(null);
+          setIsCycleLoading(false);
+        }
+      }
+    };
+    loadCycleSnapshot();
+    const unsubscribe = navigation?.addListener?.('focus', loadCycleSnapshot);
+    return () => {
+      cancelled = true;
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
+  }, [user?.id, navigation]);
+
   const handleDismissPartnerCard = async () => {
     setIsPartnerCardDismissed(true);
     await partnerService.dismissPartnerCard(true);
     showToastSuccess && showToastSuccess('Partner card hidden');
-  };
-
-  const handleTalkWithDrRed = () => {
-    const prompt = `Hi Dr. Red, I'd like to check in on how my body is feeling today (Cycle Day ${displayCurrentDay}, ${cyclePrediction.currentPhase || 'reproductive phase'}). Can you analyze my symptoms and guide me through today's wellness check?`;
-    if (typeof onOpenAIAssistant === 'function') {
-      onOpenAIAssistant(prompt);
-    } else if (navigation?.navigate) {
-      navigation.navigate('AICompanion', {
-        initialQuery: prompt,
-        autoSend: true,
-        timestamp: Date.now(),
-      });
-    }
   };
 
   useEffect(() => {
@@ -444,85 +398,9 @@ export default function HomeScreen({
     };
   }, []);
 
-  // Real cycle data states
-  const [cachedProfile, setCachedProfile] = useState(healthProfile || user?.health_profile || null);
-  const [cycleInsights, setCycleInsights] = useState(() => cycleService.computeCycleInsights([], 28));
-  const activeCycleProfile = useMemo(() => {
-    return {
-      cycleLength: Number(
-        cachedProfile?.cycleLength || healthProfile?.cycleLength || user?.health_profile?.cycleLength || 28
-      ),
-      periodDuration: Number(
-        cachedProfile?.periodDuration || healthProfile?.periodDuration || user?.health_profile?.periodDuration || 5
-      ),
-      lastPeriodDate:
-        cachedProfile?.lastPeriodDate || healthProfile?.lastPeriodDate || user?.health_profile?.lastPeriodDate || null,
-    };
-  }, [cachedProfile, healthProfile, user?.health_profile]);
-
-  const [cyclePrediction, setCyclePrediction] = useState(() => {
-    if (typeof computeLocalFertilityPrediction === 'function') {
-      return computeLocalFertilityPrediction(
-        activeCycleProfile.lastPeriodDate,
-        activeCycleProfile.periodDuration,
-        activeCycleProfile.cycleLength
-      );
-    }
-    return {
-      currentCycleDay: 14,
-      currentPhase: 'ovulatory',
-      estimatedOvulationDate: '',
-      fertileWindowStart: '',
-      fertileWindowEnd: '',
-      nextPeriodStartDate: '',
-      chanceOfGettingPregnant: 'High',
-    };
-  });
-
-  const loadCycleData = async () => {
-    try {
-      let storedProfile = null;
-      if (typeof getHealthProfileSafe === 'function') {
-        storedProfile = await getHealthProfileSafe();
-      }
-      if (storedProfile) {
-        setCachedProfile(storedProfile);
-      }
-
-      const fallbackProfile = {
-        cycleLength: Number(storedProfile?.cycleLength || activeCycleProfile.cycleLength || 28),
-        periodDuration: Number(storedProfile?.periodDuration || activeCycleProfile.periodDuration || 5),
-        lastPeriodDate: storedProfile?.lastPeriodDate || activeCycleProfile.lastPeriodDate,
-      };
-      const history = await cycleService.getCycleHistory();
-      const personalized = cycleService.getPersonalizedCycleProfile(history?.logs || [], fallbackProfile);
-      const cycleLen = personalized.cycleLength;
-      const periodDur = personalized.periodDuration;
-
-      if (typeof cycleService?.getFertilityPrediction === 'function') {
-        const pred = await cycleService.getFertilityPrediction({
-          cycleLength: cycleLen,
-          periodDuration: periodDur,
-          lastPeriodDate: personalized.lastPeriodDate,
-        });
-        if (pred) setCyclePrediction(pred);
-      }
-      setCycleInsights(cycleService.computeCycleInsights(history?.logs || [], cycleLen));
-    } catch (err) {
-      console.warn('[HomeScreen] Error loading cycle data:', err);
-    }
-  };
-
-  useEffect(() => {
-    loadCycleData();
-    const unsubscribe = navigation?.addListener?.('focus', loadCycleData);
-    return unsubscribe;
-  }, [user?.id, healthProfile?.lastPeriodDate, user?.health_profile?.lastPeriodDate]);
-
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      await loadCycleData();
       await reloadNotifications();
     } catch (e) {
       console.warn('Error refreshing HomeScreen:', e);
@@ -531,40 +409,39 @@ export default function HomeScreen({
     }
   };
 
-  const displayCurrentDay = cyclePrediction.currentCycleDay || 14;
-  const displayCycleLength = activeCycleProfile.cycleLength || 28;
-  const cycleProgress = Math.min(Math.max(displayCurrentDay / displayCycleLength, 0), 1);
-  const cycleProgressCircumference = 2 * Math.PI * 36;
-
-  const parseDateSafe = (dateStr) => {
-    if (!dateStr) return null;
-    if (dateStr instanceof Date) return dateStr;
-    const parts = String(dateStr).split('T')[0].split('-');
-    if (parts.length === 3) {
-      const y = parseInt(parts[0], 10);
-      const m = parseInt(parts[1], 10) - 1;
-      const d = parseInt(parts[2], 10);
-      return new Date(y, m, d);
-    }
-    const d = new Date(dateStr);
-    return isNaN(d.getTime()) ? null : d;
-  };
-
-  const formatShortDateStr = (dateStr) => {
-    if (!dateStr) return '';
-    try {
-      const d = parseDateSafe(dateStr);
-      if (!d) return dateStr;
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return `${months[d.getMonth()]} ${d.getDate()}`;
-    } catch {
-      return dateStr;
-    }
-  };
-
-  const nextPeriodFormatted =
-    formatShortDateStr(cyclePrediction.nextPeriodStartDate) ||
-    formatShortDateStr(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000));
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+  const today = new Date();
+  const selectedCycleSnapshot = cycleSnapshot?.lastPeriodDate
+    ? computeLocalFertilityPrediction(cycleSnapshot.lastPeriodDate, cycleSnapshot.periodDuration, cycleSnapshot.cycleLength, selectedCycleDate)
+    : cycleSnapshot;
+  const weekStart = new Date(selectedCycleDate.getFullYear(), selectedCycleDate.getMonth(), selectedCycleDate.getDate() - selectedCycleDate.getDay());
+  const weekDates = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + index);
+    const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return { date, dateKey, isToday: date.toDateString() === today.toDateString(), isSelected: date.toDateString() === selectedCycleDate.toDateString() };
+  });
+  const ovulationDateParts = selectedCycleSnapshot?.estimatedOvulationDate?.split('T')?.[0]?.split('-').map(Number);
+  const ovulationDate = ovulationDateParts?.length === 3
+    ? new Date(ovulationDateParts[0], ovulationDateParts[1] - 1, ovulationDateParts[2])
+    : null;
+  const selectedDayAtMidnight = new Date(selectedCycleDate.getFullYear(), selectedCycleDate.getMonth(), selectedCycleDate.getDate());
+  const ovulationDaysAway = ovulationDate
+    ? Math.round((ovulationDate.getTime() - selectedDayAtMidnight.getTime()) / (24 * 60 * 60 * 1000))
+    : null;
+  const ovulationCountdown = ovulationDaysAway == null
+    ? null
+    : ovulationDaysAway === 0
+      ? 'Today'
+      : ovulationDaysAway > 0
+        ? `${ovulationDaysAway} ${ovulationDaysAway === 1 ? 'day' : 'days'}`
+        : 'Estimate passed';
+  const ovulationTitle = ovulationDaysAway != null && ovulationDaysAway < 0 ? 'Ovulation estimate' : 'Ovulation in';
+  const chanceLabel = selectedCycleSnapshot?.chanceOfGettingPregnant === 'Peak'
+    ? 'Peak chance of getting pregnant'
+    : selectedCycleSnapshot?.chanceOfGettingPregnant === 'High'
+      ? 'Higher chances of getting pregnant'
+      : 'Low chances of getting pregnant';
 
   return (
     <SafeAreaView
@@ -575,32 +452,15 @@ export default function HomeScreen({
 
       {/* Top Header */}
       <AestheticTopHeader
-        user={user}
         onOpenProfile={() => navigation?.navigate('Profile')}
         onOpenNotifications={() => setShowNotificationsModal(true)}
+        onOpenCalendar={() => navigation?.navigate('CycleCalendar')}
         onOpenStreak={() => setShowStreakModal(true)}
         streakCount={streakCount}
         unreadNotificationsCount={unreadNotificationsCount}
       />
 
-      {isPregnancyMode ? (
-        <PregnancyScreen
-          currentWeek={16}
-          onBookDoctor={() => navigation?.navigate('Telemed')}
-          onOpenDoctorPage={() => navigation?.navigate('Telemed')}
-          navigation={navigation}
-        />
-      ) : isPostmenopauseMode ? (
-        <PostmenopauseScreen
-          onBookDoctor={() => navigation?.navigate('Telemed')}
-          onOpenDoctorPage={() => navigation?.navigate('Telemed')}
-          healthProfile={user?.health_profile}
-          isPerimenopause={activeHealthMode === 'perimenopause'}
-          greetingDisplayName={user?.name?.trim()?.split(/\s+/)?.[0] || ''}
-          navigation={navigation}
-        />
-      ) : (
-        <ScrollView
+      <ScrollView
           className="flex-1 px-5"
           contentContainerStyle={{ width: '100%', alignItems: 'stretch', paddingBottom: 110 }}
           showsVerticalScrollIndicator={false}
@@ -614,201 +474,77 @@ export default function HomeScreen({
             />
           }
         >
-          {isWideHome && (
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 8, marginBottom: 12, paddingHorizontal: 2 }}>
-              <Text style={{ color: theme.textPrimary, fontSize: 21, fontWeight: '800', letterSpacing: -0.4 }}>Your health</Text>
-            </View>
-          )}
-          <View style={{ width: '100%' }}>
-          {/* BENTO CARD 1: Reproductive Wellness */}
-          <TouchableOpacity
-            activeOpacity={0.92}
-            className="rounded-[32px] p-5 pb-6 mb-3.5 shadow-xs"
-            style={{
-              width: '100%',
-              backgroundColor: theme.card,
-              borderWidth: 1,
-              borderColor: theme.cardBorder,
-            }}
-            onPress={() => navigation?.navigate('CycleCalendar')}
-          >
-            <View className="flex-row items-center justify-between">
-              <View className="flex-row items-center gap-3">
-                <View
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 22,
-                    backgroundColor: theme.subtleSurface,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="flower-outline" size={20} color={colors.primary} />
-                </View>
-                <View>
-                  <Text style={{ fontSize: 17, fontWeight: '900', color: theme.textPrimary, lineHeight: 21 }}>Reproductive wellness</Text>
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textSecondary, lineHeight: 16, marginTop: 2 }}>Your cycle at a glance</Text>
-                </View>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+          <View {...cycleSwipeResponder.panHandlers} accessibilityHint="Swipe left or right to change the selected cycle date" style={{ width: '100%', maxWidth: 700, alignSelf: 'center', marginTop: 14, marginBottom: 24 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, marginTop: 2 }}>
+              {weekDates.map(({ date, dateKey, isToday, isSelected }) => {
+                const hasPeriodLog = cycleSnapshot?.periodDateKeys?.includes(dateKey);
+                return (
+                  <View key={dateKey} style={{ minWidth: 36, alignItems: 'center', gap: 5 }}>
+                    <Text style={{ color: isSelected ? theme.textPrimary : theme.textMuted, fontSize: 10, fontWeight: isSelected ? '800' : '500', letterSpacing: 0.3 }}>
+                      {isToday ? 'TODAY' : date.toLocaleDateString('en', { weekday: 'short' }).slice(0, 1).toUpperCase()}
+                    </Text>
+                    <TouchableOpacity onPress={() => setSelectedCycleDate(date)} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={`${isToday ? 'Today, ' : ''}${date.toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' })}`} accessibilityState={{ selected: isSelected }} style={{ width: 36, height: 36, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: isSelected ? theme.textPrimary : 'transparent' }}>
+                      <Text style={{ color: isSelected ? theme.background : theme.textPrimary, fontSize: 14, fontWeight: isSelected ? '800' : '500' }}>{date.getDate()}</Text>
+                    </TouchableOpacity>
+                    {hasPeriodLog ? <Ionicons name="water" size={10} color={colors.primary} /> : <View style={{ height: 10 }} />}
+                  </View>
+                );
+              })}
             </View>
 
-            <View className="flex-row items-center mt-5">
-              <View className="items-center">
-                <View style={{ width: 88, height: 88, alignItems: 'center', justifyContent: 'center' }}>
-                  <Svg width={88} height={88} viewBox="0 0 88 88" style={{ position: 'absolute' }}>
-                    <Circle cx="44" cy="44" r="36" fill="none" stroke={theme.cardBorder} strokeWidth="6" />
-                    <Circle
-                      cx="44"
-                      cy="44"
-                      r="36"
-                      fill="none"
-                      stroke={colors.primary}
-                      strokeWidth="6"
-                      strokeLinecap="round"
-                      strokeDasharray={cycleProgressCircumference}
-                      strokeDashoffset={cycleProgressCircumference * (1 - cycleProgress)}
-                      rotation="-90"
-                      origin="44, 44"
-                    />
-                  </Svg>
-                  <Text style={{ fontSize: 23, fontWeight: '900', color: theme.textPrimary }}>{displayCurrentDay}</Text>
-                </View>
-                <Text style={{ marginTop: 3, fontSize: 10, fontWeight: '700', color: theme.textSecondary }}>OF {displayCycleLength}-DAY CYCLE</Text>
-              </View>
-
-              <View className="flex-1 ml-5">
-                <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 0.7, color: theme.textMuted }}>CURRENT PHASE</Text>
-                <Text style={{ marginTop: 3, fontSize: 17, fontWeight: '800', color: theme.textPrimary }}>
-                  {(cyclePrediction.currentPhase || 'follicular').charAt(0).toUpperCase() + (cyclePrediction.currentPhase || 'follicular').slice(1)}
-                </Text>
-                <View style={{ height: 1, backgroundColor: theme.cardBorder, marginVertical: 10 }} />
-                <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 0.7, color: theme.textMuted }}>NEXT PERIOD</Text>
-                <Text style={{ marginTop: 3, fontSize: 14, fontWeight: '800', color: theme.textPrimary }}>{nextPeriodFormatted}</Text>
-              </View>
-            </View>
-          </TouchableOpacity>
-
-          </View>
-          <HomeContentRail wide={isWideHome}>
-          {/* CARD 1: DAILY WELLNESS & DR. RED AI SYMPTOM CHECK-IN */}
-          <View
-            style={{
-              width: isWideHome ? homeCardWidth : '100%',
-              backgroundColor: theme.card,
-              borderRadius: 32,
-              padding: 20,
-              marginBottom: 14,
-              borderWidth: 1,
-              borderColor: theme.cardBorder,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              overflow: 'hidden',
-              shadowColor: '#000000',
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: isDarkMode ? 0.3 : 0.05,
-              shadowRadius: 6,
-              elevation: 2,
-            }}
-          >
-            <View style={{ flex: 1, paddingRight: 8 }}>
-              <Text style={{ fontSize: 20, fontWeight: '900', color: theme.textPrimary, lineHeight: 26 }}>
-                How are you feeling today?
+            <View style={{ alignItems: 'center', marginTop: 34, paddingHorizontal: 12 }}>
+              <Text style={{ color: theme.textPrimary, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>
+                {selectedCycleSnapshot ? ovulationTitle : isCycleLoading ? 'Cycle forecast' : 'Your cycle'}
               </Text>
-              <Text style={{ fontSize: 13, fontWeight: '500', color: theme.textSecondary, marginTop: 4, lineHeight: 18 }}>
-                Tell us more about your body to get analysis
+              <Text style={{ color: theme.textPrimary, fontSize: selectedCycleSnapshot ? 42 : 28, lineHeight: selectedCycleSnapshot ? 52 : 36, fontWeight: '800', textAlign: 'center', marginTop: 3 }}>
+                {selectedCycleSnapshot ? (ovulationCountdown || '—') : isCycleLoading ? 'Updating…' : 'Add your details'}
               </Text>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                style={{
-                  backgroundColor: '#584988',
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  alignSelf: 'flex-start',
-                  paddingHorizontal: 16,
-                  paddingVertical: 10,
-                  borderRadius: 9999,
-                  marginTop: 14,
-                  shadowColor: '#584988',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.25,
-                  shadowRadius: 4,
-                  elevation: 3,
-                }}
-                onPress={handleTalkWithDrRed}
-                accessibilityLabel="Talk with Dr. Red"
-              >
-                <Ionicons name="sparkles" size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
-                <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800', letterSpacing: 0.2 }}>
-                  Talk with Dr. Red
+              {selectedCycleSnapshot ? (
+                <>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 25, gap: 5 }}>
+                    <Text style={{ color: theme.textPrimary, fontSize: 15, textAlign: 'center' }}>{chanceLabel}</Text>
+                    <Ionicons name="information-circle-outline" size={17} color={theme.textMuted} />
+                  </View>
+                  <Text style={{ color: theme.textSecondary, fontSize: 12, textAlign: 'center', marginTop: 8 }}>
+                    Cycle day {selectedCycleSnapshot.currentCycleDay || '—'} · {(selectedCycleSnapshot.currentPhase || 'cycle').replace(/^./, (letter) => letter.toUpperCase())}
+                  </Text>
+                </>
+              ) : (
+                <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 12 }}>
+                  {isCycleLoading ? 'Loading your cycle details…' : 'Log your last period to see a personalized estimate.'}
                 </Text>
-              </TouchableOpacity>
+              )}
             </View>
 
-            {/* Serene Smiling Yellow Sun Vector Illustration */}
-            <View style={{ width: 112, height: 112, alignItems: 'center', justifyContent: 'center', marginRight: -6 }}>
-              <Svg width={112} height={112} viewBox="0 0 112 112">
-                {/* Soft outer glow halo */}
-                <Circle cx="64" cy="64" r="46" fill="#FEF3C7" />
-                {/* Inner warm sun circle */}
-                <Circle cx="68" cy="68" r="38" fill="#FCD34D" />
-                {/* Peaceful curved eyes */}
-                <Path
-                  d="M 46 62 Q 52 66 58 62"
-                  stroke="#78350F"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-                <Path
-                  d="M 66 59 Q 72 63 78 59"
-                  stroke="#78350F"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-                {/* Gentle curved smile */}
-                <Path
-                  d="M 52 74 Q 64 84 76 74"
-                  stroke="#78350F"
-                  strokeWidth="2.8"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-                {/* Golden 8-point sparkle star on top-right */}
-                <Polygon
-                  points="88,28 90,20 92,28 100,30 92,32 90,40 88,32 80,30"
-                  fill="#F59E0B"
-                />
-              </Svg>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 30 }}>
+              {[
+                { label: 'Log period', icon: 'water-outline', onPress: () => navigation?.navigate('CycleCalendar'), brand: true },
+                { label: 'Symptoms', icon: 'add', onPress: () => navigation?.navigate('CycleCalendar') },
+                { label: 'Details', icon: 'person-outline', onPress: () => navigation?.navigate('Profile') },
+              ].map((action) => (
+                <TouchableOpacity key={action.label} onPress={action.onPress} accessibilityRole="button" accessibilityLabel={action.label} style={{ alignItems: 'center', minWidth: 84 }}>
+                  <View style={{ width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: action.brand ? colors.primary : theme.card, borderWidth: action.brand ? 0 : 1, borderColor: theme.cardBorder }}>
+                    <Ionicons name={action.icon} size={24} color={action.brand ? '#FFFFFF' : theme.textPrimary} />
+                  </View>
+                  <Text style={{ color: theme.textPrimary, fontSize: 13, marginTop: 8 }}>{action.label}</Text>
+                </TouchableOpacity>
+              ))}
             </View>
           </View>
-          {/* PERSONAL CYCLE OBSERVATIONS */}
-          <View style={{ width: isWideHome ? homeCardWidth : '100%', backgroundColor: theme.card, borderRadius: 28, padding: 20, marginBottom: 14, borderWidth: 1, borderColor: theme.cardBorder }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }}>
-              <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: isDarkMode ? '#342B4E' : '#F1EAFE', alignItems: 'center', justifyContent: 'center', marginRight: 11 }}>
-                <Ionicons name="sparkles-outline" size={19} color={colors.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: theme.textPrimary, fontSize: 17, fontWeight: '900' }}>Your cycle insights</Text>
-                <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>Patterns from what you’ve logged</Text>
-              </View>
-            </View>
-            {cycleInsights.slice(0, 2).map((insight, index) => (
-              <View key={insight.id} style={{ paddingVertical: 11, borderTopWidth: index ? 1 : 0, borderTopColor: theme.cardBorder }}>
-                <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '800', lineHeight: 20 }}>{insight.title}</Text>
-                <Text style={{ color: theme.textSecondary, fontSize: 12, lineHeight: 18, marginTop: 4 }}>{insight.detail}</Text>
-              </View>
-            ))}
-            <TouchableOpacity onPress={() => navigation?.navigate('CycleCalendar')} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, alignSelf: 'flex-start' }} accessibilityRole="button" accessibilityLabel="View cycle history and log symptoms">
-              <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '800', marginRight: 5 }}>View history & log symptoms</Text>
-              <Ionicons name="arrow-forward" size={15} color={colors.primary} />
+          {!hasCheckedInToday && !isDailyCheckInStatusLoading && <>
+          <View style={{ width: '100%', alignSelf: 'center', maxWidth: 700, minHeight: 430, alignItems: 'center', justifyContent: 'center', paddingVertical: 38, paddingHorizontal: 16, marginBottom: 10, backgroundColor: isDarkMode ? '#1B1B1B' : theme.card, borderRadius: 30, borderWidth: isDarkMode ? 0 : 1, borderColor: theme.cardBorder }}>
+            <Image source={require('../../assets/daily_checkin_illustration.png')} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: Math.min(windowWidth * 0.48, 210), height: Math.min(windowWidth * 0.48, 210), marginBottom: 12 }} />
+            <Text style={{ color: theme.textPrimary, fontSize: 29, lineHeight: 38, fontWeight: '400', textAlign: 'center', letterSpacing: -0.5 }}>{greeting}</Text>
+            <TouchableOpacity onPress={() => setShowDailyCheckIn(true)} accessibilityRole="button" accessibilityLabel="Begin your daily check-in" activeOpacity={0.86} style={{ minHeight: 54, minWidth: 236, paddingHorizontal: 28, borderRadius: 30, backgroundColor: isDarkMode ? '#F5F5F5' : colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 76 }}>
+              <Text style={{ color: isDarkMode ? '#171717' : '#FFFFFF', fontSize: 15, fontWeight: '700' }}>Begin Your Check-In</Text>
             </TouchableOpacity>
-            <Text style={{ color: theme.textMuted, fontSize: 10, lineHeight: 15, marginTop: 10 }}>These are observations from your entries, not medical advice. Predictions are estimates.</Text>
           </View>
-
+          <TouchableOpacity onPress={() => setShowDailyCheckIn(true)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Personalize daily check-in" style={{ minHeight: 48, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 14 }}>
+              <Ionicons name="options-outline" size={19} color={colors.primary} />
+              <Text style={{ color: theme.textSecondary, fontSize: 14, fontWeight: '600' }}>Personalize Daily Check-In</Text>
+          </TouchableOpacity>
+          </>}
+          <HomeContentRail wide={isWideHome}>
           {/* CARD 2: PARTNER RHYTHM & MOMENTS SYNC */}
           {!isPartnerCardDismissed && (
             <View
@@ -1096,66 +832,37 @@ export default function HomeScreen({
               </View>
             </View>
           </TouchableOpacity>
-          {/* ========================================================================= */}
-          {/* SECTION: EDUCATIONAL PERIOD & CYCLE INSIGHTS                               */}
-          {/* ========================================================================= */}
-
-          {/* Section Headline */}
-          <Text
-            style={{
-              fontSize: 22,
-              fontWeight: '900',
-              color: theme.textPrimary,
-              marginTop: 18,
-              marginBottom: 14,
-              paddingHorizontal: 2,
-              letterSpacing: -0.3,
-            }}
-          >
-            Your late period
-          </Text>
-
-          <StageEducationSection
-            content={{
-              feature: {
-                title: 'Perimenopause periods',
-                summary: 'Understand new cycle shifts, rethink period products, and know when to get support.',
-                bullets: ['Understand new cycle shifts', 'Rethink your period products', 'Know when to get help for period issues'],
-                actionLabel: 'Be prepared',
-                icon: 'water-outline',
-                article: CYCLE_ARTICLES_DATA[0],
-                railTitle: 'Based on your current cycle',
-              },
-              articles: CYCLE_ARTICLES_DATA.filter((article) => article.id !== 'art_perimenopause'),
-            }}
-            onSelectArticle={handleOpenEduArticle}
-            onSeeAll={() => navigation?.navigate('Learn')}
-            theme={theme}
-            isDarkMode={isDarkMode}
-          />
-
-          {/* Wide See More Pill Button */}
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={{
-              backgroundColor: isDarkMode ? '#2B2B2B' : '#ECEFE6',
-              paddingVertical: 14,
-              borderRadius: 9999,
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginTop: 10,
-              marginBottom: 16,
-              borderWidth: isDarkMode ? 1 : 0,
-              borderColor: theme.cardBorder,
-            }}
-            onPress={() => navigation?.navigate('Learn')}
-          >
-            <Text style={{ fontSize: 14, fontWeight: '800', color: theme.textPrimary }}>
-              See more
-            </Text>
-          </TouchableOpacity>
+          <View style={{ marginTop: 12, marginBottom: 18 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 2 }}>
+              <Text style={{ fontSize: 19, fontWeight: '700', color: theme.textPrimary }}>Daily insights</Text>
+              <TouchableOpacity onPress={() => navigation?.navigate('Learn')} accessibilityRole="button" style={{ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: theme.textSecondary }}>See all</Text>
+                <Ionicons name="chevron-forward" size={15} color={theme.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 2 }}>
+              {CYCLE_ARTICLES_DATA.slice(0, 3).map((article) => (
+                <TouchableOpacity
+                  key={article.id}
+                  onPress={() => handleOpenEduArticle(article)}
+                  activeOpacity={0.84}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Read ${article.title}`}
+                  style={{ width: 176, minHeight: 132, padding: 15, borderRadius: 20, borderWidth: 1, borderColor: theme.cardBorder, backgroundColor: theme.card, justifyContent: 'space-between' }}
+                >
+                  <View>
+                    <Text numberOfLines={1} style={{ color: colors.primary, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, marginBottom: 9 }}>{article.category}</Text>
+                    <Text numberOfLines={3} style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '700', lineHeight: 20 }}>{article.title}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+                    <Text style={{ color: theme.textMuted, fontSize: 11 }}>{article.readTime}</Text>
+                    <Ionicons name="arrow-forward" size={15} color={theme.textSecondary} />
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
         </ScrollView>
-      )}
 
       {/* Notifications Bottom Sheet */}
       <AppBottomSheet
@@ -1372,6 +1079,15 @@ export default function HomeScreen({
             autoSend: true,
             timestamp: Date.now(),
           });
+        }}
+      />
+
+      <DailyCheckInFlow
+        visible={showDailyCheckIn}
+        onClose={() => setShowDailyCheckIn(false)}
+        onComplete={(data) => {
+          setHasCheckedInToday(true);
+          setStreakCount(data?.appStreak || 1);
         }}
       />
 

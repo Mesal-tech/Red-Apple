@@ -70,6 +70,7 @@ export function WideAppSidebar({ navigation, currentRoute, user }) {
 
 function CustomTabBar({ state, descriptors, navigation, isWide }) {
   const { isDarkMode, theme } = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
   const currentRoute = state.routes[state.index];
   const descriptor = descriptors[currentRoute.key];
 
@@ -87,7 +88,7 @@ function CustomTabBar({ state, descriptors, navigation, isWide }) {
       pointerEvents="box-none"
       style={{
         position: 'absolute',
-        bottom: 24,
+        bottom: 12,
         left: 0,
         right: 0,
         alignItems: 'center',
@@ -100,40 +101,46 @@ function CustomTabBar({ state, descriptors, navigation, isWide }) {
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          backgroundColor: isDarkMode ? '#2B2B2B' : '#FFFFFF',
-          borderRadius: 40,
-          paddingHorizontal: 8,
+          backgroundColor: isDarkMode ? '#292929' : '#E5E7EB',
+          borderRadius: 44,
+          paddingHorizontal: 5,
           paddingVertical: 6,
-          width: 310,
+          width: Math.min(windowWidth - 28, 620),
+          height: 72,
           shadowColor: '#000',
-          shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: isDarkMode ? 0.35 : 0.12,
-          shadowRadius: 16,
-          elevation: 10,
+          shadowOffset: { width: 0, height: 3 },
+          shadowOpacity: isDarkMode ? 0.22 : 0.08,
+          shadowRadius: 10,
+          elevation: 6,
           borderWidth: 1,
-          borderColor: isDarkMode ? '#363636' : 'rgba(0, 0, 0, 0.05)',
+          borderColor: isDarkMode ? '#333333' : 'rgba(15, 23, 42, 0.04)',
         }}
       >
         {state.routes.map((route, index) => {
           const isFocused = state.index === index;
 
           let iconName = 'home-outline';
+          let label = 'Home';
           let accessibilityLabel = 'Home';
 
           if (route.name === 'Home') {
             iconName = isFocused ? 'home' : 'home-outline';
             accessibilityLabel = 'Home';
           } else if (route.name === 'AICompanion') {
-            iconName = isFocused ? 'sparkles' : 'sparkles-outline';
+            iconName = isFocused ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline';
+            label = 'Assistant';
             accessibilityLabel = 'AI Companion';
           } else if (route.name === 'Learn') {
             iconName = isFocused ? 'book' : 'book-outline';
+            label = 'Learn';
             accessibilityLabel = 'Learn & Insights';
           } else if (route.name === 'Clinics') {
             iconName = isFocused ? 'location' : 'location-outline';
+            label = 'Clinics';
             accessibilityLabel = 'Clinic Locator';
           } else if (route.name === 'Telemed') {
             iconName = isFocused ? 'medkit' : 'medkit-outline';
+            label = 'Care';
             accessibilityLabel = 'Doctor Care';
           }
 
@@ -158,41 +165,26 @@ function CustomTabBar({ state, descriptors, navigation, isWide }) {
               accessibilityRole="tab"
               accessibilityState={{ selected: isFocused }}
               style={{
-                width: 46,
-                height: 46,
-                borderRadius: 23,
+                flex: isFocused ? 1.28 : 1,
+                minWidth: 0,
+                height: 56,
+                borderRadius: 28,
                 backgroundColor: isFocused
-                  ? (isDarkMode ? '#FFFFFF' : '#111827')
+                  ? (isDarkMode ? '#454545' : '#D1D5DB')
                   : 'transparent',
                 alignItems: 'center',
                 justifyContent: 'center',
+                gap: 2,
               }}
             >
-              {route.name === 'AICompanion' ? (
-                <Image
-                  source={require('../../assets/dr_red_ai_icon.png')}
-                  accessibilityLabel="Dr. Red AI"
-                  resizeMode="cover"
-                  style={{
-                    width: 42,
-                    height: 42,
-                    borderRadius: 21,
-                    borderWidth: 1.5,
-                    borderColor: isDarkMode ? '#BFC5C4' : '#FFFFFF',
-                    opacity: isFocused ? 1 : 0.95,
-                  }}
-                />
-              ) : (
-                <Ionicons
-                  name={iconName}
-                  size={21}
-                  color={
-                    isFocused
-                      ? (isDarkMode ? '#161616' : '#FFFFFF')
-                      : (isDarkMode ? '#ABABAB' : '#1E293B')
-                  }
-                />
-              )}
+              <Ionicons
+                name={iconName}
+                size={21}
+                color={isDarkMode ? '#F4F4F5' : '#171717'}
+              />
+              <Text numberOfLines={1} style={{ color: isDarkMode ? '#F4F4F5' : '#171717', fontSize: 10, fontWeight: isFocused ? '700' : '500' }}>
+                {label}
+              </Text>
             </TouchableOpacity>
           );
         })}
@@ -205,7 +197,6 @@ export default function MainTabNavigator({
   navigation,
   user,
   onSignOut,
-  initialMode = 'cycle',
   healthProfile = null,
   onRedoSetup,
 }) {
@@ -232,10 +223,8 @@ export default function MainTabNavigator({
               <HomeScreen
                 {...props}
                 onSignOut={onSignOut}
-                initialMode={initialMode}
                 healthProfile={healthProfile}
                 onRedoSetup={onRedoSetup}
-                onOpenAIAssistant={() => props.navigation.navigate('AICompanion')}
               />
             </ResponsiveScreenFrame>
           )}

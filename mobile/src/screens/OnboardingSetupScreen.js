@@ -605,7 +605,8 @@ export default function OnboardingSetupScreen({
   const [selectedAge, setSelectedAge] = useState(initialAge);
 
   // Step 4: Life Stage
-  const [selectedStage, setSelectedStage] = useState(initialStage || 'cycle');
+  const normalizedInitialStage = ['pregnancy', 'perimenopause', 'postmenopause'].includes(initialStage) ? 'cycle' : (initialStage || 'cycle');
+  const [selectedStage, setSelectedStage] = useState(normalizedInitialStage);
   const [step, setStep] = useState(isChangingMode && initialStage ? 4 : 1);
   const [submitting, setSubmitting] = useState(false);
 
@@ -1032,33 +1033,6 @@ export default function OnboardingSetupScreen({
                   isSelected={selectedStage === 'cycle'}
                   onPress={() => setSelectedStage('cycle')}
                   delay={100}
-                />
-
-                <BentoCard
-                  icon="heart-outline"
-                  title="Track pregnancy"
-                  subtitle="Expecting Mother"
-                  isSelected={selectedStage === 'pregnancy'}
-                  onPress={() => setSelectedStage('pregnancy')}
-                  delay={160}
-                />
-
-                <BentoCard
-                  icon="leaf-outline"
-                  title="Menopause transition"
-                  subtitle="Cycle shifts in your 40s+"
-                  isSelected={selectedStage === 'perimenopause'}
-                  onPress={() => setSelectedStage('perimenopause')}
-                  delay={220}
-                />
-
-                <BentoCard
-                  icon="shield-checkmark-outline"
-                  title="Life after menopause"
-                  subtitle="Long-term health & vitality"
-                  isSelected={selectedStage === 'postmenopause'}
-                  onPress={() => setSelectedStage('postmenopause')}
-                  delay={280}
                 />
 
                 <BentoCard

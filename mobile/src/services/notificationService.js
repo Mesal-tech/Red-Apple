@@ -801,7 +801,7 @@ class NotificationService {
             body: m.body,
             trigger: { seconds: secondsUntil },
             channelId: 'reminders',
-            data: { type: 'pregnancy_milestone', week: m.week, screen: 'PregnancyScreen' },
+            data: { type: 'pregnancy_milestone', week: m.week },
           });
         }
       }

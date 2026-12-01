@@ -6,7 +6,7 @@ import {
   addCycleLogSafe,
   getHealthProfileSafe,
 } from '../utils/storage';
-import { recordStreakActivity } from './streakService';
+import { formatLocalDate, recordStreakActivity } from './streakService';
 
 /**
  * Calculates fertility prediction locally when offline.
@@ -18,7 +18,8 @@ import { recordStreakActivity } from './streakService';
 export function computeLocalFertilityPrediction(
   lastPeriodDateStr,
   periodDuration = 5,
-  cycleLength = 28
+  cycleLength = 28,
+  referenceDate = new Date()
 ) {
   const baseDate = lastPeriodDateStr ? new Date(lastPeriodDateStr) : new Date();
   if (isNaN(baseDate.getTime())) {
@@ -35,8 +36,8 @@ export function computeLocalFertilityPrediction(
 
   // Normalize base date to midnight UTC
   const baseMidnight = new Date(Date.UTC(baseDate.getUTCFullYear(), baseDate.getUTCMonth(), baseDate.getUTCDate()));
-  const now = new Date();
-  const todayMidnight = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const reference = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
+  const todayMidnight = new Date(Date.UTC(reference.getFullYear(), reference.getMonth(), reference.getDate()));
 
   const diffTime = todayMidnight.getTime() - baseMidnight.getTime();
   const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
@@ -375,7 +376,7 @@ export const cycleService = {
    * Persists immediately to local storage and syncs with backend.
    */
   async logCycleSymptom(logData) {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = formatLocalDate();
     const newLog = {
       date: logData.date || todayStr,
       feeling: logData.feeling || 'Normal',
@@ -384,6 +385,7 @@ export const cycleService = {
       flowIntensity: logData.flowIntensity || 'medium',
       basalTemperature: logData.basalTemperature || null,
       notes: logData.notes || '',
+      isDailyCheckIn: logData.isDailyCheckIn === true,
       logged_at: new Date().toISOString(),
     };
 

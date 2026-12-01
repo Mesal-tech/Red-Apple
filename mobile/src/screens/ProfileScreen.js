@@ -26,9 +26,6 @@ import AppBottomSheet from '../components/AppBottomSheet';
 
 const HEALTH_STAGES = [
   { id: 'cycle', title: 'Cycle health', cardTitle: 'Track my cycle', subtitle: 'Period & Fertile Days', icon: 'water-outline' },
-  { id: 'pregnancy', title: 'Pregnancy', cardTitle: 'Track pregnancy', subtitle: 'Expecting Mother', icon: 'heart-outline' },
-  { id: 'perimenopause', title: 'Perimenopause', cardTitle: 'Menopause transition', subtitle: 'Cycle shifts in your 40s+', icon: 'leaf-outline' },
-  { id: 'postmenopause', title: 'Postmenopause', cardTitle: 'Life after menopause', subtitle: 'Long-term health & vitality', icon: 'shield-checkmark-outline' },
   { id: 'ttc', title: 'Trying to conceive', cardTitle: 'Trying for a baby', subtitle: 'Fertile window alerts & conception planning', icon: 'sparkles-outline', fullWidth: true },
 ];
 
@@ -40,7 +37,8 @@ export default function ProfileOverviewScreen({ navigation, onClose, onSignOut, 
   const { user, updateProfile } = useAuth();
   const { theme, isDarkMode } = useTheme();
   const profile = user?.health_profile || {};
-  const stage = profile.stage || (user?.pregnancy_mode ? 'pregnancy' : currentMode);
+  const savedStage = profile.stage || (user?.pregnancy_mode ? 'pregnancy' : currentMode);
+  const stage = ['pregnancy', 'perimenopause', 'postmenopause'].includes(savedStage) ? 'cycle' : savedStage;
   const stageInfo = HEALTH_STAGES.find((item) => item.id === stage);
   const handleBack = onClose || (() => navigation?.goBack?.());
   const [showAccountEditor, setShowAccountEditor] = useState(false);

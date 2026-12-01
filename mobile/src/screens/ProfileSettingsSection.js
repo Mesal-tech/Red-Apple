@@ -46,8 +46,8 @@ const FAQS_DATA = [
     a: 'Navigate to the Doctor Care tab to view licensed obstetrics and gynecology specialists. You can view available dates, choose a convenient slot, and confirm a virtual consultation.',
   },
   {
-    q: 'How do I change between Cycle, Pregnancy, and Postmenopause modes?',
-    a: 'Go to your Profile screen to switch your active life stage at any time. The interface dynamically updates with stage-specific metrics, milestones, and clinical articles.',
+    q: 'How do I change my tracking mode?',
+    a: 'Open your Profile screen and choose Tracking & care to switch between cycle health and trying to conceive.',
   },
 ];
 

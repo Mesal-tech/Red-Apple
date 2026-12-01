@@ -1,24 +1,20 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Text,
   View,
   TouchableOpacity,
   ScrollView,
   RefreshControl,
-  TextInput,
-  Modal,
-  Image,
-  ImageBackground,
   StatusBar,
   useWindowDimensions,
   Platform,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { useTheme } from '../context/ThemeContext';
 import { getEducationArticles } from '../services/educationService';
 import EducationArticleModals from '../components/EducationArticleModals';
+import LessonCollectionFlow from '../components/LessonCollectionFlow';
 
 const STATUSBAR_HEIGHT =
   Platform.OS === 'android'
@@ -120,20 +116,19 @@ const ALL_ARTICLES = [
 ];
 
 export default function LearnScreen({ navigation }) {
-  const { width: windowWidth } = useWindowDimensions();
-  const availableWidth = Math.max(0, windowWidth - (windowWidth >= 820 ? 248 : 0));
-  const contentWidth = Math.min(availableWidth, 1440);
-  const columnCount = contentWidth >= 1300 ? 4 : contentWidth >= 980 ? 3 : 2;
-  const cardWidth = Math.floor((contentWidth - 40 - 12 * (columnCount - 1)) / columnCount);
   const { isDarkMode, theme } = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
+  const layoutWidth = Math.min(windowWidth, 1100);
   const [articles, setArticles] = useState(ALL_ARTICLES);
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('Check-Ins');
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [showFilterModal, setShowFilterModal] = useState(false);
 
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [isFullReadingMode, setIsFullReadingMode] = useState(false);
+  const [isCollectionOpen, setIsCollectionOpen] = useState(false);
+  const [collectionStartScreen, setCollectionStartScreen] = useState('collection');
+  const [activeLessonKey, setActiveLessonKey] = useState(null);
+  const [completedChapters, setCompletedChapters] = useState([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -194,36 +189,6 @@ export default function LearnScreen({ navigation }) {
     setIsRefreshing(false);
   };
 
-  const allCategories = useMemo(() => {
-    const set = new Set();
-    articles.forEach((a) => {
-      if (a.category) set.add(a.category.toUpperCase());
-    });
-    return ['ALL', ...Array.from(set)];
-  }, [articles]);
-
-  const filteredArticles = useMemo(() => {
-    return articles.filter((a) => {
-      const matchCat =
-        selectedCategory === 'ALL' ||
-        a.category?.toUpperCase() === selectedCategory;
-      if (!matchCat) return false;
-
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase().trim();
-      return (
-        a.title?.toLowerCase().includes(q) ||
-        a.summary?.toLowerCase().includes(q) ||
-        a.author?.toLowerCase().includes(q) ||
-        a.category?.toLowerCase().includes(q)
-      );
-    });
-  }, [articles, selectedCategory, searchQuery]);
-
-  const isFiltering = searchQuery.trim().length > 0 || selectedCategory !== 'ALL';
-  const featured = !isFiltering ? (filteredArticles.find((a) => a.featured) || filteredArticles[0]) : null;
-  const gridArticles = !isFiltering ? filteredArticles.filter((a) => a.id !== featured?.id) : filteredArticles;
-
   const handleOpenArticle = (item) => {
     setSelectedArticle({
       title: item.title,
@@ -238,368 +203,105 @@ export default function LearnScreen({ navigation }) {
     setIsFullReadingMode(false);
   };
 
+  const background = theme.background;
+  const card = theme.card;
+  const secondaryCard = isDarkMode ? '#303030' : '#171717';
+  const sectionCard = isDarkMode ? '#1B1B1B' : '#171717';
+  const mainText = theme.textPrimary;
+  const mutedText = theme.textMuted;
+  const referenceCategories = [
+    { label: 'Check-Ins', icon: 'checkbox-outline', category: 'ALL' },
+    { label: 'Daily Essentials', icon: 'leaf-outline', category: 'WELLNESS' },
+    { label: 'Well-Being SOS', icon: 'rainy-outline', category: 'WELLNESS' },
+    { label: 'Bedtime', icon: 'moon-outline', category: 'WELLNESS' },
+  ];
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <StatusBar barStyle={theme.statusBar} backgroundColor="transparent" translucent={true} />
-
-      {/* Top Header: Search Bar & Filter Button */}
-      <View style={{ paddingTop: STATUSBAR_HEIGHT + 8, paddingHorizontal: 20, paddingBottom: 6, backgroundColor: theme.background }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: isDarkMode ? '#2B2B2B' : '#F8FAFC',
-              borderRadius: 24,
-              height: 48,
-              paddingHorizontal: 16,
-              borderWidth: 1,
-              borderColor: theme.cardBorder,
-            }}
-          >
-            <Ionicons name="search" size={18} color={theme.textMuted} />
-            <TextInput
-              style={{
-                flex: 1,
-                fontSize: 13.5,
-                color: theme.textPrimary,
-                marginLeft: 10,
-                fontWeight: '500',
-                paddingVertical: 0,
-              }}
-              placeholder="Search articles, guides..."
-              placeholderTextColor={theme.textMuted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              returnKeyType="search"
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity activeOpacity={0.7} onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="close-circle" size={18} color={theme.textMuted} />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: selectedCategory !== 'ALL' ? '#DC2626' : (isDarkMode ? '#2B2B2B' : '#F8FAFC'),
-              borderWidth: 1,
-              borderColor: selectedCategory !== 'ALL' ? '#DC2626' : theme.cardBorder,
-            }}
-            onPress={() => setShowFilterModal(true)}
-          >
-            <Ionicons
-              name="options-outline"
-              size={20}
-              color={selectedCategory !== 'ALL' ? '#FFFFFF' : (isDarkMode ? '#ABABAB' : '#334155')}
-            />
-          </TouchableOpacity>
+    <View style={{ flex: 1, backgroundColor: background }}>
+      <StatusBar barStyle={theme.statusBar} backgroundColor={background} translucent={true} />
+      <ScrollView
+        contentContainerStyle={{ width: '100%', maxWidth: 1100, alignSelf: 'center', paddingTop: STATUSBAR_HEIGHT + 22, paddingBottom: 126 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={mainText} colors={[colors.primary]} progressBackgroundColor={card} />}
+      >
+        <View style={{ paddingHorizontal: 18, marginBottom: 18 }}>
+          <Text style={{ color: mainText, fontSize: 23, fontWeight: '800', letterSpacing: -0.7 }}>Library</Text>
         </View>
 
-        {/* Horizontal Category Filter Strip */}
-        <ScrollView
-          horizontal={true}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingTop: 12, paddingBottom: 6, gap: 8 }}
-        >
-          {allCategories.map((cat) => {
-            const isSelected = selectedCategory === cat;
+        <View style={{ paddingHorizontal: 18, gap: 5 }}>
+          {[
+            { label: 'On Sustainability', icon: 'feather', lessonKey: 'sustainability' },
+            { label: 'Stress Relief: Safe Space Visualization', icon: 'sun', lessonKey: 'safeSpace' },
+          ].map((item) => (
+            <TouchableOpacity key={item.label} onPress={() => setActiveLessonKey(item.lessonKey)} activeOpacity={0.86} style={{ height: Math.min(Math.round((layoutWidth - 36) * 0.24), 132), borderRadius: 25, backgroundColor: card, overflow: 'hidden', flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ width: Math.min((layoutWidth - 36) * 0.3, 154), height: '100%', backgroundColor: secondaryCard, alignItems: 'center', justifyContent: 'center' }}>
+                <Feather name={item.icon} size={37} color="#E8E8E8" />
+              </View>
+              <View style={{ flex: 1, paddingHorizontal: 18 }}>
+                <Text style={{ color: mutedText, fontSize: 12, marginBottom: 3 }}>Featured</Text>
+                <Text numberOfLines={2} style={{ color: mainText, fontSize: 15, fontWeight: '800', lineHeight: 21 }}>{item.label}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={mainText} style={{ marginRight: 14 }} />
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <View style={{ marginTop: 42, marginBottom: 22, paddingHorizontal: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ color: mainText, fontSize: 21, fontWeight: '800', letterSpacing: -0.45 }}>Collections</Text>
+          <TouchableOpacity onPress={() => { setCollectionStartScreen('directory'); setIsCollectionOpen(true); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+            <Text style={{ color: mainText, fontSize: 15, fontWeight: '700' }}>See All</Text>
+            <Ionicons name="chevron-forward" size={17} color={mainText} />
+          </TouchableOpacity>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 18, gap: 12 }}>
+          {[
+            { title: 'On ASD', count: '5 chapters', icon: 'feather', progress: `${Math.round((completedChapters.length / 5) * 100)}%` },
+            { title: 'On Sleep', count: '6 chapters', icon: 'moon', progress: '42%' },
+          ].map((item) => (
+            <TouchableOpacity key={item.title} onPress={() => { setCollectionStartScreen('collection'); setIsCollectionOpen(true); }} activeOpacity={0.88} style={{ width: Math.min(layoutWidth - 36, 520), height: Math.round(Math.min(layoutWidth - 36, 520) * 0.5), borderRadius: 27, backgroundColor: sectionCard, padding: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              {item.icon === 'feather' ? <Feather name="feather" size={55} color="#F4F4F4" /> : <Ionicons name={item.icon} size={55} color="#F4F4F4" />}
+              <View style={{ width: '52%', alignItems: 'flex-end' }}>
+                <Text style={{ color: '#F4F4F4', fontSize: 15, fontWeight: '800' }}>{item.title}</Text>
+                <Text style={{ color: '#929292', fontSize: 14, fontWeight: '700', marginTop: 6 }}>{item.count}</Text>
+                <View style={{ height: 8, width: '100%', borderRadius: 5, backgroundColor: '#484848', marginTop: 36, overflow: 'hidden' }}>
+                  <View style={{ width: item.progress, height: '100%', borderRadius: 5, backgroundColor: '#EEEEEE' }} />
+                </View>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        <Text style={{ color: mainText, fontSize: 21, fontWeight: '800', letterSpacing: -0.45, marginHorizontal: 18, marginTop: 34, marginBottom: 18 }}>All Categories</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ borderBottomWidth: 1, borderBottomColor: theme.divider }} contentContainerStyle={{ paddingHorizontal: 18, gap: 16, paddingBottom: 12 }}>
+          {referenceCategories.map((item) => {
+            const selected = selectedCategory === item.label;
             return (
-              <TouchableOpacity
-                key={cat}
-                activeOpacity={0.75}
-                onPress={() => setSelectedCategory(cat)}
-                style={{
-                  paddingHorizontal: 15,
-                  paddingVertical: 7,
-                  borderRadius: 20,
-                  backgroundColor: isSelected ? (isDarkMode ? '#FFFFFF' : '#111827') : (isDarkMode ? '#2B2B2B' : '#F1F5F9'),
-                  borderWidth: 1,
-                  borderColor: isSelected ? (isDarkMode ? '#FFFFFF' : '#111827') : theme.cardBorder,
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 12,
-                    fontWeight: isSelected ? '800' : '600',
-                    color: isSelected ? (isDarkMode ? '#161616' : '#FFFFFF') : (isDarkMode ? '#ABABAB' : '#475569'),
-                  }}
-                >
-                  {cat === 'ALL' ? 'All' : cat}
-                </Text>
+            <TouchableOpacity key={item.label} onPress={() => setSelectedCategory(item.label)} activeOpacity={0.8} style={{ width: 88, alignItems: 'center', paddingBottom: 5, borderBottomWidth: selected ? 2 : 0, borderBottomColor: mainText }}>
+                <Ionicons name={item.icon} size={22} color={selected ? mainText : mutedText} />
+                <Text numberOfLines={1} style={{ color: selected ? mainText : mutedText, fontSize: 10, fontWeight: '700', marginTop: 5 }}>{item.label}</Text>
               </TouchableOpacity>
             );
           })}
         </ScrollView>
-      </View>
 
-      <ScrollView
-        contentContainerStyle={{ paddingTop: 8, paddingBottom: 110 }}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={handleRefresh}
-            tintColor={theme.textPrimary}
-            colors={[colors.primary, '#E11D48']}
-            progressBackgroundColor={theme.card}
-          />
-        }
-      >
-        {/* Hero Featured Card */}
-        {featured && (
-          <TouchableOpacity
-            activeOpacity={0.92}
-            style={{
-              marginHorizontal: 20,
-              marginBottom: 20,
-              height: 240,
-              borderRadius: 26,
-              overflow: 'hidden',
-              backgroundColor: '#E2E8F0',
-              shadowColor: '#000000',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.1,
-              shadowRadius: 10,
-              elevation: 4,
-              position: 'relative',
-            }}
-            onPress={() => handleOpenArticle(featured)}
-          >
-            <Image
-              source={{ uri: featured.thumbnail }}
-              style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0 }}
-              resizeMode="cover"
-            />
-            {/* Category Pill Top Left */}
-            <View
-              style={{
-                position: 'absolute',
-                top: 18,
-                left: 18,
-                backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                paddingHorizontal: 12,
-                paddingVertical: 5,
-                borderRadius: 14,
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 1 },
-                shadowOpacity: 0.15,
-                shadowRadius: 3,
-                elevation: 3,
-              }}
-            >
-              <Text style={{ fontSize: 10, fontWeight: '900', color: '#0F172A', letterSpacing: 0.7 }}>
-                {featured.category}
-              </Text>
-            </View>
-
-            {/* Title & Metadata Bottom Left over Gradient */}
-            <LinearGradient
-              colors={['transparent', 'rgba(0, 0, 0, 0.45)', 'rgba(0, 0, 0, 0.9)']}
-              locations={[0, 0.4, 1]}
-              style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                bottom: 0,
-                padding: 18,
-                paddingTop: 44,
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 20,
-                  fontWeight: '900',
-                  color: '#FFFFFF',
-                  lineHeight: 26,
-                  letterSpacing: -0.3,
-                  marginBottom: 6,
-                }}
-              >
-                {featured.title}
-              </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Ionicons name="people-outline" size={13} color="rgba(255, 255, 255, 0.9)" />
-                <Text style={{ fontSize: 12, fontWeight: '600', color: 'rgba(255, 255, 255, 0.9)', marginLeft: 4 }}>
-                  {featured.readers} readers • {featured.readTime}
-                </Text>
+        <View style={{ marginTop: 18 }}>
+          {[
+            { title: 'Morning Preparation', detail: '5 questions', icon: 'sunny-outline', lessonKey: 'morningPreparation' },
+            { title: 'Midday Pause', detail: '4 questions', icon: 'time-outline', lessonKey: 'middayPause' },
+            { title: 'Evening Reflection', detail: '7 questions', icon: 'moon-outline', lessonKey: 'eveningReflection' },
+          ].map((item) => (
+            <TouchableOpacity key={item.title} onPress={() => setActiveLessonKey(item.lessonKey)} accessibilityRole="button" accessibilityLabel={`Start ${item.title}`} activeOpacity={0.86} style={{ height: Math.min(Math.round((layoutWidth - 36) * 0.27), 132), marginHorizontal: 18, marginBottom: 7, borderRadius: 25, backgroundColor: card, overflow: 'hidden', flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ width: Math.min((layoutWidth - 36) * 0.3, 154), height: '100%', backgroundColor: secondaryCard, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={item.icon} size={38} color="#D8D8D8" />
               </View>
-            </LinearGradient>
-          </TouchableOpacity>
-        )}
-
-        {/* 2-Column Bento Grid */}
-        {gridArticles.length > 0 ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              paddingHorizontal: 20,
-            }}
-          >
-            {gridArticles.map((item) => (
-              <TouchableOpacity
-                key={item.id}
-                activeOpacity={0.88}
-                style={{
-                  width: cardWidth,
-                  marginBottom: 18,
-                }}
-                onPress={() => handleOpenArticle(item)}
-              >
-                {/* Thumbnail Image Container */}
-                <View
-                  style={{
-                    width: cardWidth,
-                    height: Math.round(cardWidth * 0.82),
-                    borderRadius: 20,
-                    overflow: 'hidden',
-                    backgroundColor: '#F1F5F9',
-                    position: 'relative',
-                    shadowColor: '#000000',
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.08,
-                    shadowRadius: 6,
-                    elevation: 3,
-                  }}
-                >
-                  <Image
-                    source={{ uri: item.thumbnail }}
-                    style={{ width: '100%', height: '100%' }}
-                    resizeMode="cover"
-                  />
-                  {/* Floating Category Pill on Thumbnail */}
-                  <View
-                    style={{
-                      position: 'absolute',
-                      top: 10,
-                      left: 10,
-                      backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                      paddingHorizontal: 8,
-                      paddingVertical: 3.5,
-                      borderRadius: 10,
-                      shadowColor: '#000',
-                      shadowOffset: { width: 0, height: 1 },
-                      shadowOpacity: 0.12,
-                      shadowRadius: 2,
-                      elevation: 2,
-                    }}
-                  >
-                    <Text style={{ fontSize: 9, fontWeight: '900', color: '#0F172A', letterSpacing: 0.5 }}>
-                      {item.category}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Title & Metadata (Below Thumbnail, matching HomeScreen) */}
-                <Text
-                  numberOfLines={2}
-                  style={{
-                    fontSize: 14,
-                    fontWeight: '800',
-                    color: theme.textPrimary,
-                    lineHeight: 19,
-                    marginTop: 8,
-                  }}
-                >
-                  {item.title}
-                </Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-                  <Ionicons name="people-outline" size={12} color={theme.textSecondary} />
-                  <Text style={{ fontSize: 11, fontWeight: '600', color: theme.textSecondary, marginLeft: 3 }}>
-                    {item.readers} • {item.readTime}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </View>
-        ) : (
-          /* Empty State */
-          <View className="items-center py-16 px-6">
-            <View className="w-16 h-16 rounded-full bg-gray-100 items-center justify-center mb-4">
-              <Ionicons name="search-outline" size={30} color="#9CA3AF" />
-            </View>
-            <Text className="text-base font-extrabold text-gray-800 mb-1">No articles found</Text>
-            <Text className="text-xs text-gray-500 text-center mb-5">
-              {searchQuery
-                ? `We couldn't find any articles matching "${searchQuery}".`
-                : 'No articles in this category.'}
-            </Text>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              className="bg-primary px-5 py-2.5 rounded-full"
-              onPress={() => {
-                setSearchQuery('');
-                setSelectedCategory('ALL');
-              }}
-            >
-              <Text className="text-xs font-bold text-white">Reset Filters</Text>
+              <View style={{ flex: 1, marginLeft: 18 }}>
+                <Text style={{ color: mainText, fontSize: 17, fontWeight: '800' }}>{item.title}</Text>
+                <Text style={{ color: mutedText, fontSize: 13, marginTop: 5 }}>{item.detail}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={mainText} style={{ marginRight: 14 }} />
             </TouchableOpacity>
-          </View>
-        )}
+          ))}
+        </View>
       </ScrollView>
-
-      {/* Category Filter Modal */}
-      <Modal
-        visible={showFilterModal}
-        transparent
-        animationType="fade"
-        statusBarTranslucent={true}
-        onRequestClose={() => setShowFilterModal(false)}
-      >
-        <TouchableOpacity
-          activeOpacity={1}
-          className="flex-1 bg-black/40 justify-center p-5"
-          onPress={() => setShowFilterModal(false)}
-        >
-          <TouchableOpacity
-            activeOpacity={1}
-            className="bg-white rounded-3xl p-5 border border-gray-100 shadow-2xl"
-            onPress={(e) => e.stopPropagation()}
-          >
-            <View className="flex-row items-center justify-between mb-4">
-              <Text className="text-base font-extrabold text-gray-900">Filter Articles</Text>
-              <TouchableOpacity activeOpacity={0.7} onPress={() => setShowFilterModal(false)}>
-                <Ionicons name="close" size={20} color="#374151" />
-              </TouchableOpacity>
-            </View>
-
-            <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2.5">CATEGORY</Text>
-            <View className="flex-row flex-wrap gap-2">
-              {allCategories.map((cat) => {
-                const isSelected = selectedCategory === cat;
-                return (
-                  <TouchableOpacity
-                    key={cat}
-                    activeOpacity={0.75}
-                    className={`px-3.5 py-2 rounded-2xl border ${
-                      isSelected
-                        ? 'bg-primary border-primary'
-                        : 'bg-gray-50 border-gray-200'
-                    }`}
-                    onPress={() => {
-                      setSelectedCategory(cat);
-                      setShowFilterModal(false);
-                    }}
-                  >
-                    <Text className={`text-xs ${isSelected ? 'font-black text-white' : 'font-semibold text-gray-700'}`}>
-                      {cat === 'ALL' ? 'All Articles' : cat}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
 
       <EducationArticleModals
         article={selectedArticle}
@@ -617,6 +319,18 @@ export default function LearnScreen({ navigation }) {
             timestamp: Date.now(),
           });
         }}
+      />
+      <LessonCollectionFlow
+        visible={isCollectionOpen}
+        onClose={() => setIsCollectionOpen(false)}
+        initialCompleted={completedChapters}
+        initialScreen={collectionStartScreen}
+        onChapterComplete={setCompletedChapters}
+      />
+      <LessonCollectionFlow
+        visible={Boolean(activeLessonKey)}
+        exerciseKey={activeLessonKey}
+        onClose={() => setActiveLessonKey(null)}
       />
 
     </View>

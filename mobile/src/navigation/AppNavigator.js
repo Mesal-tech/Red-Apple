@@ -99,7 +99,6 @@ function AuthenticatedAppStack({
             {...props}
             user={user}
             onSignOut={handleSignOut}
-            initialMode={activeMode}
             healthProfile={user?.health_profile}
             onRedoSetup={() => setSetupCompletedOverride(false)}
           />
