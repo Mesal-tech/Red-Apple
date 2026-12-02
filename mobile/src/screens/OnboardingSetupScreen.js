@@ -347,8 +347,8 @@ function StaggerItem({ delay = 0, style, children }) {
   useEffect(() => {
     Animated.timing(anim, {
       toValue: 1,
-      duration: 320,
-      delay,
+      duration: 180,
+      delay: Math.min(delay * 0.4, 140),
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
@@ -392,8 +392,8 @@ function BentoCard({
   useEffect(() => {
     Animated.timing(anim, {
       toValue: 1,
-      duration: 320,
-      delay,
+      duration: 180,
+      delay: Math.min(delay * 0.4, 140),
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();

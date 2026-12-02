@@ -90,6 +90,8 @@ function AuthenticatedAppStack({
       screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',
+        animationDuration: 200,
+        freezeOnBlur: true,
         contentStyle: { backgroundColor: theme.background },
       }}
     >
@@ -167,6 +169,8 @@ function UnauthenticatedStack({ initialRoute = 'Onboarding' }) {
       screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',
+        animationDuration: 200,
+        freezeOnBlur: true,
       }}
     >
       <AuthStack.Screen name="Onboarding">
@@ -277,7 +281,12 @@ function MainNavigation() {
       if (nextState === 'active') {
         checkPinLock();
         if (Platform.OS !== 'web') {
-          try { require('expo-notifications').setBadgeCountAsync(0); } catch (_) {}
+          try {
+            const Notifications = notificationService.getNotificationsModule?.() || require('../services/notificationService').getNotificationsModule();
+            if (Notifications?.setBadgeCountAsync) {
+              Notifications.setBadgeCountAsync(0).catch(() => {});
+            }
+          } catch (_) {}
         }
       }
     });
@@ -319,7 +328,8 @@ function MainNavigation() {
 
       if (Platform.OS !== 'web') {
         try {
-          const Notifications = require('expo-notifications');
+          const { getNotificationsModule } = require('../services/notificationService');
+          const Notifications = getNotificationsModule();
           cleanupNotificationRoutes = notificationService.initListeners(navigationRef);
           if (Notifications?.addNotificationReceivedListener) {
             notifReceivedSub = Notifications.addNotificationReceivedListener((notification) => {

@@ -185,7 +185,8 @@ export async function clearAppSessionSafe() {
 
   // Cancel any scheduled push or local notifications
   try {
-    const Notifications = require('expo-notifications');
+    const { getNotificationsModule } = require('../services/notificationService');
+    const Notifications = getNotificationsModule();
     if (Notifications && typeof Notifications.cancelAllScheduledNotificationsAsync === 'function') {
       await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
     }

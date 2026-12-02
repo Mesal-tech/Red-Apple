@@ -14,6 +14,7 @@ import {
   PanResponder,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { colors } from '../theme/colors';
@@ -203,9 +204,15 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
     }
   }, []);
 
+  const isFocused = useIsFocused();
+  const hasLoadedInitialRef = useRef(false);
+
   useEffect(() => {
-    loadData();
-  }, []);
+    if (isFocused && !hasLoadedInitialRef.current) {
+      hasLoadedInitialRef.current = true;
+      loadData();
+    }
+  }, [isFocused, loadData]);
 
   const handleLocateMe = async () => {
     setIsLocating(true);

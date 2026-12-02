@@ -1,16 +1,17 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import {
   Modal,
   View,
   Text,
   TouchableOpacity,
-  TouchableWithoutFeedback,
+  Pressable,
   StyleSheet,
   Platform,
   StatusBar,
   ScrollView,
   KeyboardAvoidingView,
   Animated,
+  Easing,
   PanResponder,
   useWindowDimensions,
 } from 'react-native';
@@ -98,15 +99,32 @@ export default function AppBottomSheet({
   const hasFixedHeight = height !== null && height !== undefined;
   const resolvedHeight = hasFixedHeight ? resolveDimension(height, null) : null;
 
-  // Pan animation for drag-to-dismiss gesture on header / drag handle
-  const translateY = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(visible ? 0 : 360)).current;
   const scrollOffset = useRef(0);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (visible) {
-      translateY.setValue(0);
+      translateY.setValue(360);
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: 210,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
     }
-  }, [visible]);
+  }, [visible, translateY]);
+
+  const handleClose = useCallback(() => {
+    Animated.timing(translateY, {
+      toValue: 380,
+      duration: 180,
+      easing: Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+    if (onCloseRef.current) onCloseRef.current();
+  }, [translateY]);
 
   const panResponder = useRef(
     PanResponder.create({
@@ -126,17 +144,12 @@ export default function AppBottomSheet({
       },
       onPanResponderRelease: (_, gestureState) => {
         if (gestureState.dy > 120 || gestureState.vy > 0.8) {
-          Animated.timing(translateY, {
-            toValue: 600,
-            duration: 200,
-            useNativeDriver: true,
-          }).start(() => {
-            if (onClose) onClose();
-          });
+          handleClose();
         } else {
-          Animated.spring(translateY, {
+          Animated.timing(translateY, {
             toValue: 0,
-            bounciness: 4,
+            duration: 180,
+            easing: Easing.out(Easing.cubic),
             useNativeDriver: true,
           }).start();
         }
@@ -168,14 +181,14 @@ export default function AppBottomSheet({
               {headerLeft || null}
             </View>
 
-            <View className="flex-row items-center space-x-3">
+            <View className="flex-row items-center" style={{ gap: 12 }}>
               {headerRight || null}
               {showCloseChevron ? (
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="Close bottom sheet"
                   activeOpacity={0.72}
-                  onPress={onClose}
+                  onPress={handleClose}
                   style={{
                     width: 38,
                     height: 38,
@@ -218,9 +231,9 @@ export default function AppBottomSheet({
     <Modal
       visible={visible}
       transparent={true}
-      animationType={animationType}
+      animationType="fade"
       statusBarTranslucent={true}
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
       {/* Ensure Android status bar is completely transparent */}
       {visible && (
@@ -232,27 +245,33 @@ export default function AppBottomSheet({
       )}
 
       <View
-        className={`flex-1 bg-slate-900/60 ${isLargeScreen ? 'justify-center' : 'justify-end'}`}
-        style={[{
-          justifyContent: isLargeScreen ? 'center' : 'flex-end',
-          backgroundColor: 'rgba(15, 23, 42, 0.62)',
-          paddingHorizontal: isLargeScreen ? 24 : 0,
-          paddingVertical: isLargeScreen ? 40 : 0,
-        }, overlayStyle]}
+        style={[
+          {
+            flex: 1,
+            justifyContent: isLargeScreen ? 'center' : 'flex-end',
+            backgroundColor: isDarkMode ? 'rgba(0, 0, 0, 0.62)' : 'rgba(0, 0, 0, 0.45)',
+            paddingHorizontal: isLargeScreen ? 24 : 0,
+            paddingVertical: isLargeScreen ? 40 : 0,
+          },
+          overlayStyle,
+        ]}
       >
-        <TouchableWithoutFeedback
-          onPress={dismissOnBackdropPress ? onClose : undefined}
+        {/* Backdrop tap target: sits above the sheet on mobile, full-screen behind card on wide screens */}
+        <Pressable
+          onPress={dismissOnBackdropPress ? handleClose : undefined}
+          style={
+            isLargeScreen
+              ? StyleSheet.absoluteFillObject
+              : { flex: 1, width: '100%' }
+          }
           accessible={false}
-        >
-          <View style={StyleSheet.absoluteFillObject} />
-        </TouchableWithoutFeedback>
+        />
 
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           enabled={avoidKeyboard}
           className={`w-full ${isLargeScreen ? 'items-center justify-center' : 'justify-end'}`}
           style={isLargeScreen ? { alignItems: 'center', justifyContent: 'center' } : undefined}
-          pointerEvents="box-none"
         >
           <Animated.View
             {...(!isLargeScreen ? panResponder.panHandlers : {})}

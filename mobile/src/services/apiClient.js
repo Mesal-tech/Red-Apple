@@ -14,33 +14,53 @@ let cachedWorkingBaseUrl = null;
  * Automatically resolves the backend API URL.
  * Works across Web, iOS Simulator, Android Emulator, and physical devices via Expo Go.
  */
-export function getBaseApiUrl() {
-  if (cachedWorkingBaseUrl) {
-    return cachedWorkingBaseUrl;
-  }
+export function getCandidateBaseUrls() {
+  const candidates = [];
+  const pushUnique = (url) => {
+    if (!url || typeof url !== 'string') return;
+    const clean = url.replace(/\/$/, '');
+    if (!candidates.includes(clean)) {
+      candidates.push(clean);
+    }
+  };
 
-  // Use the explicitly configured API first so a stale Metro host or tunnel cannot override it.
-  const envUrl = process.env.EXPO_PUBLIC_API_URL;
-  if (envUrl && (!envUrl.includes('localhost') && !envUrl.includes('127.0.0.1') || Platform.OS === 'web')) {
-    return envUrl.replace(/\/$/, '');
+  if (cachedWorkingBaseUrl) {
+    pushUnique(cachedWorkingBaseUrl);
   }
 
   // 1. Detect developer machine host IP dynamically when running through Expo Go or Metro bundler
   const hostUri = Constants.expoConfig?.hostUri || Constants.manifest?.debuggerHost || '';
   if (hostUri) {
     const host = hostUri.split(':')[0];
-    if (host && host !== 'localhost' && host !== '127.0.0.1') {
-      return `http://${host}:5001/api`;
+    if (host && host !== 'localhost' && host !== '127.0.0.1' && !host.includes('exp.direct')) {
+      pushUnique(`http://${host}:5001/api`);
     }
   }
 
-  // 2. Official host bridge for Android emulator
-  if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:5001/api';
+  // 2. Explicit env URL (useful for production or custom hosts)
+  const envUrl = process.env.EXPO_PUBLIC_API_URL;
+  if (envUrl && ((!envUrl.includes('localhost') && !envUrl.includes('127.0.0.1')) || Platform.OS === 'web')) {
+    pushUnique(envUrl);
   }
 
-  // 4. Fallback to active developer host IP on Wi-Fi
-  return 'http://192.168.18.20:5001/api';
+  // 3. Official host bridge & adb reverse for Android emulator / USB
+  if (Platform.OS === 'android') {
+    pushUnique('http://10.0.2.2:5001/api');
+    pushUnique('http://127.0.0.1:5001/api');
+  }
+
+  // 4. Web / local fallback
+  if (Platform.OS === 'web') {
+    pushUnique('http://localhost:5001/api');
+  } else {
+    pushUnique('http://10.173.138.117:5001/api');
+  }
+
+  return candidates;
+}
+
+export function getBaseApiUrl() {
+  return getCandidateBaseUrls()[0];
 }
 
 /**
@@ -50,22 +70,8 @@ export function getBaseApiUrl() {
  * Includes automatic fast-fallback across host candidates on Android emulator.
  */
 export async function apiRequest(endpoint, options = {}, timeoutMs = 12000) {
-  const primaryBase = getBaseApiUrl();
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-
-  // Build candidate bases to ensure instant reachability in emulator & LAN
-  const candidateBases = [primaryBase];
-  if (Platform.OS === 'android') {
-    if (!candidateBases.includes('http://10.0.2.2:5001/api')) {
-      candidateBases.push('http://10.0.2.2:5001/api');
-    }
-    if (!candidateBases.includes('http://127.0.0.1:5001/api')) {
-      candidateBases.push('http://127.0.0.1:5001/api');
-    }
-    if (!candidateBases.includes('http://192.168.1.234:5001/api')) {
-      candidateBases.push('http://192.168.1.234:5001/api');
-    }
-  }
+  const candidateBases = getCandidateBaseUrls();
 
   const { isMultipart = false, ...fetchOptions } = options;
   const isFormData = isMultipart || (typeof FormData !== 'undefined' && options.body instanceof FormData);
@@ -182,16 +188,7 @@ export async function uploadFileRequest(endpoint, asset, timeoutMs = 60000) {
     throw error;
   }
 
-  const candidateBases = [getBaseApiUrl()];
-  if (Platform.OS === 'android') {
-    for (const fallback of [
-      'http://10.0.2.2:5001/api',
-      'http://127.0.0.1:5001/api',
-      'http://192.168.1.234:5001/api',
-    ]) {
-      if (!candidateBases.includes(fallback)) candidateBases.push(fallback);
-    }
-  }
+  const candidateBases = getCandidateBaseUrls();
 
   const file = new File(asset.uri);
   let lastError = null;

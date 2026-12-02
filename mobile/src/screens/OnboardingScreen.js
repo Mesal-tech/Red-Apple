@@ -18,7 +18,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../context/ThemeContext';
 
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+if (
+  Platform.OS === 'android' &&
+  !global?.nativeFabricUIManager &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
@@ -77,7 +81,7 @@ export default function OnboardingScreen({ onNavigateLogin, onNavigateSignUp, na
   useEffect(() => {
     Animated.timing(mountAnim, {
       toValue: 1,
-      duration: 520,
+      duration: 240,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
@@ -106,7 +110,7 @@ export default function OnboardingScreen({ onNavigateLogin, onNavigateSignUp, na
     // Phase 1: Smooth Exit of current slide
     Animated.timing(slideAnim, {
       toValue: 0,
-      duration: 150,
+      duration: 90,
       easing: Easing.in(Easing.cubic),
       useNativeDriver: true,
     }).start(() => {
@@ -119,7 +123,7 @@ export default function OnboardingScreen({ onNavigateLogin, onNavigateSignUp, na
       // Phase 2: Dynamic Entry of new slide
       Animated.timing(slideAnim, {
         toValue: 1,
-        duration: 360,
+        duration: 190,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start(() => {

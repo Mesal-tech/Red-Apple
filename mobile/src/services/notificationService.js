@@ -16,8 +16,9 @@ if (Platform.OS !== 'web') {
   try {
     const isExpoGo =
       Constants?.appOwnership === 'expo' ||
-      Constants?.executionEnvironment === 'storeClient';
-    // In Expo Go on Android SDK 53+, remote notifications module throws when imported.
+      Constants?.executionEnvironment === 'storeClient' ||
+      Boolean(Constants?.expoGoConfig);
+    // In Expo Go on Android SDK 53+, remote notifications module warns/throws when imported.
     if (!(Platform.OS === 'android' && isExpoGo)) {
       Notifications = require('expo-notifications');
       Notifications.setNotificationHandler({
@@ -34,6 +35,10 @@ if (Platform.OS !== 'web') {
   } catch (e) {
     console.warn('[notificationService] expo-notifications module not loaded:', e?.message);
   }
+}
+
+export function getNotificationsModule() {
+  return Notifications;
 }
 
 export const NOTIFICATION_SETTINGS_KEY = '@redapple_notification_settings';
@@ -77,8 +82,7 @@ class NotificationService {
         await Notifications.setNotificationChannelAsync('dr-red', {
           name: 'Dr. Red check-ins',
           importance: Notifications.AndroidImportance.DEFAULT,
-          sound: null,
-          vibrationPattern: [],
+          enableVibrate: false,
           showBadge: false,
           lockscreenVisibility: visibility,
         });
@@ -155,7 +159,8 @@ class NotificationService {
       try {
         const isExpoGo =
           Constants?.appOwnership === 'expo' ||
-          Constants?.executionEnvironment === 'storeClient';
+          Constants?.executionEnvironment === 'storeClient' ||
+          Boolean(Constants?.expoGoConfig);
         if (isExpoGo && Platform.OS === 'android') {
           return { success: true, localOnly: true };
         }
@@ -164,7 +169,9 @@ class NotificationService {
           Constants?.expoConfig?.extra?.eas?.projectId ||
           Constants?.easConfig?.projectId;
 
-        if (!projectId) throw new Error('EAS projectId is missing. Add extra.eas.projectId to the Expo app configuration.');
+        if (!projectId) {
+          return { success: true, localOnly: true, reason: 'missing_project_id' };
+        }
 
         const tokenData = await Notifications.getExpoPushTokenAsync(
           projectId ? { projectId } : undefined

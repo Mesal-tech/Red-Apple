@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './global.css';
-import { Image, View, StatusBar } from 'react-native';
+import { Image, LogBox, View, StatusBar } from 'react-native';
+
+LogBox.ignoreLogs([
+  'ImageBackground is deprecated',
+  'expo-notifications',
+]);
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as SplashScreen from 'expo-splash-screen';

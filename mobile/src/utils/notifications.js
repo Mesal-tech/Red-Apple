@@ -1,9 +1,6 @@
-import notificationService from '../services/notificationService';
+import notificationService, { getNotificationsModule } from '../services/notificationService';
 
-let Notifications = null;
-try {
-  Notifications = require('expo-notifications');
-} catch (e) {}
+const Notifications = getNotificationsModule();
 
 /**
  * Requests notification permissions, retrieves Expo push token,

@@ -58,10 +58,12 @@ export default function StreakModal({
     try {
       await Share.share({
         title: 'Red Apple Health Streak',
-        message: `I'm on a ${streakData.appStreak}-day streak tracking my health in Red Apple! ⚡🍎`,
+        message: `I'm on a ${streakData.appStreak}-day streak tracking my health in Red Apple.`,
       });
     } catch (_) {}
   };
+
+  const accentColor = isDarkMode ? '#F87171' : '#A52B39';
 
   return (
     <>
@@ -72,53 +74,110 @@ export default function StreakModal({
         showHandle={true}
         showCloseChevron={true}
         scrollable={true}
-        title="Streaks help you build your daily health habit."
+        title="Health Streak"
+        subtitle="Daily check-ins build clearer cycle insights."
+        headerLeft={
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => setShowWhyStreaksModal(true)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel="Why Streaks?"
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="help-circle-outline" size={22} color={theme.textSecondary} />
+          </TouchableOpacity>
+        }
         headerRight={
-          <View className="flex-row items-center gap-2">
-            <TouchableOpacity
-              activeOpacity={0.75}
-              className="p-1"
-              onPress={() => setShowWhyStreaksModal(true)}
-              accessibilityLabel="Why Streaks?"
-            >
-              <Ionicons name="help-circle-outline" size={22} color={theme.textSecondary} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.75}
-              className="p-1"
-              onPress={handleShare}
-              accessibilityLabel="Share streak"
-            >
-              <Ionicons name="share-social-outline" size={21} color={theme.textSecondary} />
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={handleShare}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel="Share streak"
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="share-outline" size={21} color={theme.textSecondary} />
+          </TouchableOpacity>
         }
       >
+        {/* Focal Streak Count */}
+        <View className="items-center pt-4 pb-6">
+          <View className="flex-row items-center gap-2">
+            <Ionicons name="flash" size={28} color={accentColor} />
+            <Text
+              style={{
+                fontSize: 44,
+                fontWeight: '800',
+                letterSpacing: -1.5,
+                color: theme.textPrimary,
+              }}
+            >
+              {streakData.appStreak}
+            </Text>
+          </View>
+          <Text
+            style={{
+              fontSize: 14,
+              fontWeight: '600',
+              color: theme.textSecondary,
+              marginTop: 2,
+            }}
+          >
+            {streakData.appStreak === 1 ? 'day in a row' : 'days in a row'}
+          </Text>
+        </View>
+
+        {/* Clean 3-Column Summary */}
         <View
-          className="flex-row items-center justify-around py-5 border-b"
-          style={{ borderBottomColor: theme.cardBorder }}
+          style={{
+            flexDirection: 'row',
+            borderTopWidth: 1,
+            borderTopColor: theme.divider,
+            paddingTop: 18,
+            paddingBottom: 12,
+          }}
         >
-          <View className="items-center">
-            <View className="flex-row items-center gap-1">
-              <Ionicons name="flash" size={24} color="#EA580C" />
-              <Text className="text-3xl font-black" style={{ color: theme.textPrimary }}>{streakData.appStreak}</Text>
-            </View>
-            <Text className="text-xs font-bold mt-1" style={{ color: theme.textSecondary }}>Health Check-in Streak</Text>
-            <Text className="text-[11px] font-semibold text-orange-600 mt-0.5">
-              {streakData.longestAppStreak} Best
+          <View className="flex-1 items-center">
+            <Text style={{ fontSize: 18, fontWeight: '700', color: theme.textPrimary }}>
+              {streakData.longestAppStreak}
+            </Text>
+            <Text style={{ fontSize: 12, color: theme.textMuted, marginTop: 2 }}>
+              Best streak
             </Text>
           </View>
 
-        </View>
+          <View style={{ width: 1, backgroundColor: theme.divider }} />
 
-        <View className="py-4 items-center gap-1">
-          <Text className="text-xs font-bold" style={{ color: theme.textPrimary }}>
-            {streakData.weeksInRow} {streakData.weeksInRow === 1 ? 'week' : 'weeks'} in a row
-          </Text>
-          <Text className="text-[11px]" style={{ color: theme.textMuted }}>
-            {streakData.daysThisYear} check-in days this year
-          </Text>
+          <View className="flex-1 items-center">
+            <Text style={{ fontSize: 18, fontWeight: '700', color: theme.textPrimary }}>
+              {streakData.weeksInRow}
+            </Text>
+            <Text style={{ fontSize: 12, color: theme.textMuted, marginTop: 2 }}>
+              {streakData.weeksInRow === 1 ? 'Week' : 'Weeks'}
+            </Text>
+          </View>
+
+          <View style={{ width: 1, backgroundColor: theme.divider }} />
+
+          <View className="flex-1 items-center">
+            <Text style={{ fontSize: 18, fontWeight: '700', color: theme.textPrimary }}>
+              {streakData.daysThisYear}
+            </Text>
+            <Text style={{ fontSize: 12, color: theme.textMuted, marginTop: 2 }}>
+              This year
+            </Text>
+          </View>
         </View>
       </AppBottomSheet>
 
@@ -127,25 +186,28 @@ export default function StreakModal({
         visible={showWhyStreaksModal}
         onClose={() => setShowWhyStreaksModal(false)}
         showHandle={true}
+        showCloseChevron={true}
+        title="How streaks work"
       >
-        <View className="items-center py-4 px-2">
-          <View
-            className="w-16 h-16 rounded-full items-center justify-center mb-3"
-            style={{ backgroundColor: isDarkMode ? 'rgba(217, 119, 6, 0.15)' : '#FEF3C7' }}
+        <View className="items-center pt-2 pb-4 px-2">
+          <Text
+            style={{
+              fontSize: 14,
+              lineHeight: 21,
+              textAlign: 'center',
+              color: theme.textSecondary,
+              marginBottom: 22,
+            }}
           >
-            <Ionicons name="flash-outline" size={36} color="#D97706" />
-          </View>
-          <Text className="text-lg font-black mb-2" style={{ color: theme.textPrimary }}>Why Streaks?</Text>
-          <Text className="text-xs text-center leading-relaxed mb-6" style={{ color: theme.textSecondary }}>
-            A check-in streak counts a day when you log your cycle or symptoms, complete a daily check-in, or chat with Dr. Red. Opening the app alone does not count.
+            Your streak grows each day you log your cycle, record symptoms, or check in with Dr. Red. Simply opening the app does not count.
           </Text>
           <TouchableOpacity
-            activeOpacity={0.8}
-            className="py-3 px-8 rounded-full"
-            style={{ backgroundColor: isDarkMode ? '#FFFFFF' : '#111827' }}
+            activeOpacity={0.85}
+            className="w-full h-[54px] rounded-full items-center justify-center"
+            style={{ backgroundColor: isDarkMode ? '#A52B39' : '#101B1A' }}
             onPress={() => setShowWhyStreaksModal(false)}
           >
-            <Text className="text-xs font-bold" style={{ color: isDarkMode ? '#111827' : '#FFFFFF' }}>Got it</Text>
+            <Text className="text-sm font-bold text-white">Got it</Text>
           </TouchableOpacity>
         </View>
       </AppBottomSheet>

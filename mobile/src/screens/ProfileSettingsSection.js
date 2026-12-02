@@ -217,19 +217,22 @@ export default function ProfileSettingsSection({
     };
     if (val && Platform.OS !== 'web') {
       try {
-        const Notifications = require('expo-notifications');
-        const permission = await Notifications.getPermissionsAsync();
-        if (permission.status !== 'granted' && !permission.granted) {
-          Alert.alert('Get helpful reminders', 'Red Apple can send the health reminders you choose, with their full details.', [
-            { text: 'Not now', style: 'cancel', onPress: save },
-            { text: 'Continue', onPress: async () => {
-              const result = await notificationService.ensurePermissions();
-              if (result.status === 'granted' || result.granted) await notificationService.registerForPush();
-              else Alert.alert('Notifications are off', 'You can enable them in your device settings.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Open Settings', onPress: () => Linking.openSettings() }]);
-              await save();
-            } },
-          ]);
-          return;
+        const { getNotificationsModule } = require('../services/notificationService');
+        const Notifications = getNotificationsModule();
+        if (Notifications?.getPermissionsAsync) {
+          const permission = await Notifications.getPermissionsAsync();
+          if (permission.status !== 'granted' && !permission.granted) {
+            Alert.alert('Get helpful reminders', 'Red Apple can send the health reminders you choose, with their full details.', [
+              { text: 'Not now', style: 'cancel', onPress: save },
+              { text: 'Continue', onPress: async () => {
+                const result = await notificationService.ensurePermissions();
+                if (result.status === 'granted' || result.granted) await notificationService.registerForPush();
+                else Alert.alert('Notifications are off', 'You can enable them in your device settings.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Open Settings', onPress: () => Linking.openSettings() }]);
+                await save();
+              } },
+            ]);
+            return;
+          }
         }
       } catch (_) {}
     }
@@ -251,19 +254,22 @@ export default function ProfileSettingsSection({
   const handleMasterNotificationsToggle = async (enabled) => {
     if (!enabled || Platform.OS === 'web') return saveNotificationPreference({ enabled });
     try {
-      const Notifications = require('expo-notifications');
-      const permission = await Notifications.getPermissionsAsync();
-      if (permission.status !== 'granted' && !permission.granted) {
-        Alert.alert('Get helpful reminders', 'Red Apple can send the health reminders you choose, with their full details.', [
-          { text: 'Not now', style: 'cancel', onPress: () => saveNotificationPreference({ enabled }) },
-          { text: 'Continue', onPress: async () => {
-            const result = await notificationService.ensurePermissions();
-            if (result.status === 'granted' || result.granted) await notificationService.registerForPush();
-            else Alert.alert('Notifications are off', 'You can enable them in your device settings.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Open Settings', onPress: () => Linking.openSettings() }]);
-            await saveNotificationPreference({ enabled });
-          } },
-        ]);
-        return;
+      const { getNotificationsModule } = require('../services/notificationService');
+      const Notifications = getNotificationsModule();
+      if (Notifications?.getPermissionsAsync) {
+        const permission = await Notifications.getPermissionsAsync();
+        if (permission.status !== 'granted' && !permission.granted) {
+          Alert.alert('Get helpful reminders', 'Red Apple can send the health reminders you choose, with their full details.', [
+            { text: 'Not now', style: 'cancel', onPress: () => saveNotificationPreference({ enabled }) },
+            { text: 'Continue', onPress: async () => {
+              const result = await notificationService.ensurePermissions();
+              if (result.status === 'granted' || result.granted) await notificationService.registerForPush();
+              else Alert.alert('Notifications are off', 'You can enable them in your device settings.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Open Settings', onPress: () => Linking.openSettings() }]);
+              await saveNotificationPreference({ enabled });
+            } },
+          ]);
+          return;
+        }
       }
     } catch (_) {}
     await saveNotificationPreference({ enabled });

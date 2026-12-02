@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, Image, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, View, Text, TouchableOpacity, Image, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
@@ -69,17 +69,55 @@ export function WideAppSidebar({ navigation, currentRoute, user }) {
 }
 
 function CustomTabBar({ state, descriptors, navigation, isWide }) {
-  const { isDarkMode, theme } = useTheme();
+  const { isDarkMode } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
   const currentRoute = state.routes[state.index];
   const descriptor = descriptors[currentRoute.key];
 
-  // Overlay / hide the floating bottom bar on AI Companion and Partner Clinics screens
-  if (isWide || (
+  const isHidden =
+    isWide ||
     descriptor?.options?.tabBarStyle?.display === 'none' ||
     currentRoute?.name === 'AICompanion' ||
-    currentRoute?.name === 'Clinics'
-  )) {
+    currentRoute?.name === 'Clinics';
+
+  const barHorizontalPadding = 5;
+  const fallbackBarWidth = Math.min(windowWidth - 28, 620);
+  const [barWidth, setBarWidth] = useState(fallbackBarWidth);
+  const tabCount = state.routes.length;
+  const innerWidth = Math.max(0, barWidth - barHorizontalPadding * 2);
+  const tabWidth = tabCount > 0 ? innerWidth / tabCount : 0;
+
+  const indicatorX = useRef(new Animated.Value(state.index * tabWidth)).current;
+  const hasInitializedRef = useRef(false);
+  const prevIndexRef = useRef(state.index);
+
+  useEffect(() => {
+    if (tabWidth <= 0) return;
+    const targetX = state.index * tabWidth;
+
+    if (!hasInitializedRef.current || isHidden) {
+      hasInitializedRef.current = !isHidden;
+      prevIndexRef.current = state.index;
+      indicatorX.setValue(targetX);
+      return;
+    }
+
+    if (prevIndexRef.current !== state.index) {
+      prevIndexRef.current = state.index;
+      Animated.spring(indicatorX, {
+        toValue: targetX,
+        damping: 20,
+        stiffness: 220,
+        mass: 0.85,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      indicatorX.setValue(targetX);
+    }
+  }, [state.index, tabWidth, isHidden, indicatorX]);
+
+  // Overlay / hide the floating bottom bar on AI Companion and Partner Clinics screens
+  if (isHidden) {
     return null;
   }
 
@@ -97,15 +135,20 @@ function CustomTabBar({ state, descriptors, navigation, isWide }) {
       }}
     >
       <View
+        onLayout={(e) => {
+          const measured = e?.nativeEvent?.layout?.width;
+          if (measured && Math.abs(measured - barWidth) > 0.5) {
+            setBarWidth(measured);
+          }
+        }}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'space-between',
           backgroundColor: isDarkMode ? '#292929' : '#E5E7EB',
           borderRadius: 44,
-          paddingHorizontal: 5,
+          paddingHorizontal: barHorizontalPadding,
           paddingVertical: 6,
-          width: Math.min(windowWidth - 28, 620),
+          width: fallbackBarWidth,
           height: 72,
           shadowColor: '#000',
           shadowOffset: { width: 0, height: 3 },
@@ -114,8 +157,25 @@ function CustomTabBar({ state, descriptors, navigation, isWide }) {
           elevation: 6,
           borderWidth: 1,
           borderColor: isDarkMode ? '#333333' : 'rgba(15, 23, 42, 0.04)',
+          position: 'relative',
         }}
       >
+        {tabWidth > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: barHorizontalPadding,
+              top: 7,
+              width: tabWidth,
+              height: 56,
+              borderRadius: 28,
+              backgroundColor: isDarkMode ? '#454545' : '#D1D5DB',
+              transform: [{ translateX: indicatorX }],
+            }}
+          />
+        )}
+
         {state.routes.map((route, index) => {
           const isFocused = state.index === index;
 
@@ -165,16 +225,14 @@ function CustomTabBar({ state, descriptors, navigation, isWide }) {
               accessibilityRole="tab"
               accessibilityState={{ selected: isFocused }}
               style={{
-                flex: isFocused ? 1.28 : 1,
+                flex: 1,
                 minWidth: 0,
                 height: 56,
                 borderRadius: 28,
-                backgroundColor: isFocused
-                  ? (isDarkMode ? '#454545' : '#D1D5DB')
-                  : 'transparent',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 2,
+                zIndex: 1,
               }}
             >
               <Ionicons
@@ -214,6 +272,17 @@ export default function MainTabNavigator({
         tabBar={(props) => <CustomTabBar {...props} isWide={isWide} />}
         screenOptions={{
           headerShown: false,
+          lazy: false,
+          freezeOnBlur: true,
+          animation: 'fade',
+          transitionSpec: {
+            animation: 'timing',
+            config: {
+              duration: 140,
+              easing: Easing.out(Easing.cubic),
+            },
+          },
+          sceneStyle: { backgroundColor: theme.background },
           sceneContainerStyle: { backgroundColor: theme.background },
         }}
       >
