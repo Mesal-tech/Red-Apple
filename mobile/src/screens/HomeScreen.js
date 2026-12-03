@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  Animated,
   PanResponder,
   Text,
   View,
@@ -14,111 +15,21 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Path, Circle, Polygon, Rect } from 'react-native-svg';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useTheme } from '../context/ThemeContext';
-import { getHealthProfileSafe } from '../utils/storage';
+import { getDailyCheckInDatesSafe, getHealthProfileSafe } from '../utils/storage';
 import cycleService, { computeLocalFertilityPrediction } from '../services/cycleService';
 import streakService from '../services/streakService';
-import partnerService from '../services/partnerService';
 import AppBottomSheet from '../components/AppBottomSheet';
 import StreakModal from '../components/StreakModal';
-import PartnerSyncModal from '../components/PartnerSyncModal';
-import EducationArticleModals from '../components/EducationArticleModals';
-import { getUserBookings } from '../services/telemedicineService';
 import notificationService from '../services/notificationService';
+import aiService from '../services/aiService';
 import DailyCheckInFlow from '../components/DailyCheckInFlow';
+import CycleParticleBlob from '../components/CycleParticleBlob';
+import CycleHistoryTrends from '../components/CycleHistoryTrends';
 
-/**
- * Curated Clinical Articles for Cycle & Period Insights
- */
-const CYCLE_ARTICLES_DATA = [
-  {
-    id: 'art_perimenopause',
-    title: 'Perimenopause periods',
-    category: 'CYCLE SHIFTS',
-    readTime: '6 min read',
-    author: 'Clinical Review Board • Hormone Health',
-    summary: 'How shifting hormone levels affect cycle length, flow patterns, and period timing during perimenopause.',
-    bullets: [
-      'Understand new cycle shifts and estrogen fluctuations.',
-      'Rethink period products for variable flow (menstrual cups, heavy pads).',
-      'Know when to consult an OB-GYN for unexpected bleeding.',
-    ],
-    fullContent: `Perimenopause is the natural transitional phase leading up to menopause. During this time, estrogen and progesterone levels fluctuate unpredictably, leading to noticeable changes in your menstrual rhythm.\n\nKey Cycle Shifts:\n1. Irregular Cycle Length: Your period may arrive weeks early or significantly late.\n2. Flow Variations: Periods can range from very light spotting to unusually heavy flow.\n3. Skipped Cycles: Anovulatory cycles (cycles where no egg is released) become frequent.\n\nWhen to Seek Specialist Care:\n- Bleeding that lasts more than 7 consecutive days.\n- Needing to change pads or tampons every hour for multiple hours.\n- Spotting after intercourse or between regular periods.`,
-    thumbnail: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'art_late_period',
-    title: 'What counts as a late period?',
-    category: 'PERIOD CLARITY',
-    readTime: '7 min read',
-    author: 'Dr. Mesal Okubor • Senior OB-GYN',
-    bgColor: '#EDE6F5',
-    borderColor: '#DDD6FE',
-    summary: 'Clinical definitions of late vs delayed periods and the top physical and emotional causes.',
-    bullets: [
-      'A period is clinically late when it is 5 or more days past expected start.',
-      'Cycles between 21 and 35 days are considered medically normal.',
-      'Acute stress, rapid travel across time zones, and illness can delay ovulation.',
-    ],
-    fullContent: `In clinical gynecology, a menstrual cycle typically ranges from 21 to 35 days.\n\nA period is considered "late" if it has not started within 5 days of your projected date. If 6 weeks or more elapse without bleeding, it is medically classified as a missed period (amenorrhea).\n\nPrimary Triggers for Period Delay:\n1. Delayed Ovulation: If ovulation occurred later than usual due to illness or acute stress, your luteal phase shifts accordingly.\n2. Hormonal Fluctuations: Thyroid irregularities, PCOS, or hyperprolactinemia can interrupt ovulation.\n3. Pregnancy: A home urine hCG test is recommended if you are sexually active and your period is 5+ days late.\n4. Significant Weight or Exercise Shifts: Sudden intense athletic training or severe caloric restriction can suppress hypothalamic signals.`,
-    thumbnail: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'art_cramps_no_period',
-    title: 'Cramps but no period? This could ...',
-    category: 'SYMPTOM ANALYSIS',
-    readTime: '5 min read',
-    author: 'Obstetrics & Gynecology Editorial Team',
-    bgColor: '#EDE6F5',
-    borderColor: '#DDD6FE',
-    summary: 'Why pelvic cramping occurs even when bleeding has not yet arrived.',
-    bullets: [
-      'Prostaglandin surges can trigger uterine contractions 24–48 hours before bleeding starts.',
-      'Implantation cramping can occur 6–12 days post-conception.',
-      'Gastrointestinal shifts like trapped gas or IBS often mimic period cramps.',
-    ],
-    fullContent: `Experiencing lower abdominal cramping without bleeding is very common and usually points to one of several physiological events:\n\n1. Upcoming Menstruation: Uterine muscle contractions are stimulated by local prostaglandins up to 48 hours before the first flow appears.\n2. Anovulatory Cycle: If ovulation did not occur, estrogen builds the uterine lining without progesterone stabilization, causing cramp-like sensations.\n3. Early Pregnancy Implantation: Mild uterine cramping often occurs as the fertilized blastocyst implants into the endometrium.\n4. Ovulation Pain (Mittelschmerz): Sharp or dull pelvic twinges mid-cycle when the ovarian follicle ruptures.\n5. Pelvic or Digestive Causes: Constipation, bowel spasms, or ovarian cysts can refer pain to the lower pelvic area.`,
-    thumbnail: 'https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'art_remedies',
-    title: '5 late period "remedies" to know',
-    category: 'WELLNESS & NUTRITION',
-    readTime: '11 min read',
-    author: 'Maya Lin • Holistic Women\'s Health',
-    bgColor: '#EDE6F5',
-    borderColor: '#DDD6FE',
-    summary: 'Evidence-based holistic methods to support hormonal balance and encourage natural cycle regulation.',
-    bullets: [
-      'Warm baths and gentle heat therapy relax pelvic muscles and reduce cortisol.',
-      'Herbal infusions like ginger and chamomile soothe uterine tension.',
-      'Nutritional balance with vitamin C, magnesium, and hydration stabilizes hormones.',
-    ],
-    fullContent: `While no miracle herb instantly induces menstruation, supporting your nervous and endocrine system helps restore regular rhythm:\n\n1. Cortisol Reduction: High cortisol directly suppresses GnRH and luteinizing hormone. Gentle restorative yoga, breathwork, and deep sleep help signal safety to your ovaries.\n2. Warm Compresses & Heat: Applying a warm heating pad to the lower abdomen encourages healthy pelvic blood circulation.\n3. Magnesium & Electrolytes: Magnesium glycinate reduces smooth muscle spasms and supports nervous system balance.\n4. Hydration & Anti-Inflammatory Nutrition: Dark leafy greens, warm ginger teas, and citrus foods support liver clearance of metabolized estrogen.`,
-    thumbnail: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'art_stress_cycles',
-    title: 'How stress delays ovulation & cycle',
-    category: 'HORMONAL HEALTH',
-    readTime: '4 min read',
-    author: 'Reproductive Endocrinology Advisory',
-    bgColor: '#EDE6F5',
-    borderColor: '#DDD6FE',
-    summary: 'The hypothalamic-pituitary-ovarian axis and how cortisol temporarily halts ovulation.',
-    bullets: [
-      'Cortisol inhibits GnRH release from the hypothalamus.',
-      'Ovulation pauses until the sympathetic nervous system settles.',
-      'Restorative sleep and electrolyte hydration accelerate hormonal reset.',
-    ],
-    fullContent: `The reproductive system is tightly linked to your body’s stress response via the Hypothalamic-Pituitary-Adrenal (HPA) axis.\n\nWhen you undergo severe emotional, mental, or physical strain (such as intense sickness, jetlag, or major life changes), your adrenal glands produce elevated cortisol and adrenaline. The brain perceives stress as an unsafe environment for pregnancy, signaling the ovaries to delay or suspend follicular maturation.\n\nOnce the stressful event passes, the hypothalamus resumes pulsing GnRH, and ovulation proceeds normally.`,
-    thumbnail: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=800&q=80',
-  },
-];
 
 function NotificationEmptyIllustration({ theme, isDarkMode }) {
   return (
@@ -139,17 +50,84 @@ function NotificationEmptyIllustration({ theme, isDarkMode }) {
   );
 }
 
-function HomeContentRail({ wide, children, style }) {
-  const { width } = useWindowDimensions();
+function SummarySkeleton({ theme, isDarkMode, style }) {
+  const opacity = useRef(new Animated.Value(0.42)).current;
+  useEffect(() => {
+    const pulse = Animated.loop(Animated.sequence([
+      Animated.timing(opacity, { toValue: 0.82, duration: 750, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 0.42, duration: 750, useNativeDriver: true }),
+    ]));
+    pulse.start();
+    return () => pulse.stop();
+  }, [opacity]);
+  return <Animated.View style={[{ height: 10, borderRadius: 6, backgroundColor: isDarkMode ? '#555555' : '#D9DDE2', opacity }, style]} />;
+}
+
+function DoctorRedSummaryPost({ summary, status, theme, isDarkMode, onTalk, onRetry }) {
+  const summarySections = String(summary || '').split(/\n\s*\n/).filter(Boolean).map((block, index) => {
+    const cleanBlock = block.replace(/\*\*/g, '').trim();
+    const match = cleanBlock.match(/^(Snapshot|Insight|Gentle tips)\s*:\s*([\s\S]*)$/i);
+    return match
+      ? { key: `${match[1]}-${index}`, title: match[1], body: match[2] }
+      : { key: `text-${index}`, body: cleanBlock };
+  });
   return (
-    <View style={[{
-      width: '100%',
-      flexDirection: wide ? 'row' : 'column',
-      flexWrap: wide && width < 1200 ? 'wrap' : 'nowrap',
-      alignItems: 'stretch',
-      gap: wide ? 14 : 0,
-    }, style]}>
-      {children}
+    <View style={{ width: '100%', maxWidth: 700, alignSelf: 'center', flexDirection: 'row', paddingHorizontal: 4, marginTop: 8, marginBottom: 36 }}>
+      <Image
+        source={require('../../assets/dr_red_ai_icon.png')}
+        accessibilityElementsHidden
+        style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: isDarkMode ? '#252525' : '#ECEDEF', marginRight: 10 }}
+        resizeMode="cover"
+      />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
+          <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '700' }}>Dr. Red</Text>
+          <Ionicons name="checkmark-circle" size={12} color={theme.textMuted} style={{ marginLeft: 4 }} />
+          <Text style={{ color: theme.textMuted, fontSize: 9, marginLeft: 7, letterSpacing: 1 }}>PERSONAL NOTE</Text>
+        </View>
+        {status === 'loading' ? (
+          <View style={{ marginTop: 13, gap: 12 }}>
+            <View style={{ gap: 7 }}>
+              <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: 42, height: 7, marginBottom: 2 }} />
+              <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: '94%', height: 9 }} />
+              <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: '68%', height: 9 }} />
+            </View>
+            <View style={{ gap: 7 }}>
+              <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: 46, height: 7, marginBottom: 2 }} />
+              <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: '89%', height: 9 }} />
+              <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: '61%', height: 9 }} />
+            </View>
+            <View style={{ gap: 7 }}>
+              <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: 58, height: 7, marginBottom: 2 }} />
+              <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: '92%', height: 9 }} />
+              <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: '74%', height: 9 }} />
+            </View>
+          </View>
+        ) : status === 'error' ? (
+          <View style={{ marginTop: 7 }}>
+            <Text style={{ color: theme.textSecondary, fontSize: 13, lineHeight: 19 }}>Dr. Red’s summary is unavailable right now.</Text>
+            <TouchableOpacity onPress={onRetry} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 8 }}>
+              <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>Try again</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <>
+            <View style={{ marginTop: 8, gap: 8 }}>
+              {summarySections.map((section) => (
+                <View key={section.key}>
+                  {!!section.title && <Text style={{ color: theme.textMuted, fontSize: 9, lineHeight: 13, fontWeight: '700', letterSpacing: 1.1, marginBottom: 2 }}>{section.title.toUpperCase()}</Text>}
+                  <Text style={{ color: theme.textPrimary, fontSize: 13, lineHeight: 19 }}>{section.body}</Text>
+                </View>
+              ))}
+            </View>
+            <View style={{ marginTop: 13 }}>
+              <TouchableOpacity onPress={onTalk} accessibilityRole="button" accessibilityLabel="Talk with Dr. Red" activeOpacity={0.82} style={{ width: '100%', minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22, paddingVertical: 13, borderRadius: 999, backgroundColor: isDarkMode ? '#F1F1F1' : colors.primary }}>
+                <Text style={{ color: isDarkMode ? '#171717' : '#FFFFFF', fontSize: 14, fontWeight: '800' }}>Talk with Dr. Red</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
+      </View>
     </View>
   );
 }
@@ -214,12 +192,15 @@ export default function HomeScreen({
   const [isDailyCheckInStatusLoading, setIsDailyCheckInStatusLoading] = useState(true);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [showStreakModal, setShowStreakModal] = useState(false);
-  const [showPartnerModal, setShowPartnerModal] = useState(false);
-  const [partnerStatus, setPartnerStatus] = useState(null);
-  const [isPartnerCardDismissed, setIsPartnerCardDismissed] = useState(false);
   const [cycleSnapshot, setCycleSnapshot] = useState(null);
+  const [aiHealthSummary, setAiHealthSummary] = useState('');
+  const [aiHealthSummaryStatus, setAiHealthSummaryStatus] = useState('idle');
+  const [aiHealthSummaryRetry, setAiHealthSummaryRetry] = useState(0);
+  const requestedHealthSummaryKey = useRef('');
+  const refreshCycleSnapshotRef = useRef(null);
   const [selectedCycleDate, setSelectedCycleDate] = useState(() => new Date());
   const [isCycleLoading, setIsCycleLoading] = useState(true);
+  const showCycleLoadingState = isCycleLoading;
   const cycleSwipeResponder = useRef(PanResponder.create({
     onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 20 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
     onPanResponderRelease: (_, gesture) => {
@@ -228,60 +209,25 @@ export default function HomeScreen({
       setSelectedCycleDate((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() + dayOffset));
     },
   })).current;
-  const isWideHome = windowWidth >= 820;
-  const homeCardWidth = isWideHome
-    ? (windowWidth >= 1200 ? '31.5%' : '48%')
-    : '100%';
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [notificationsList, setNotificationsList] = useState([]);
 
-  // Educational insights state (matching Learn page pattern)
-  const [selectedEduArticle, setSelectedEduArticle] = useState(null);
-  const [isFullReadingMode, setIsFullReadingMode] = useState(false);
-
-  const handleOpenEduArticle = (item) => {
-    setSelectedEduArticle({
-      title: item.title,
-      category: item.category,
-      readTime: item.readTime,
-      author: item.author || 'Clinical Review Board • Women\'s Health',
-      summary: item.summary,
-      bulletPoints: item.bullets || [],
-      fullText: item.fullContent || item.summary,
-      thumbnail: item.thumbnail,
-    });
-    setIsFullReadingMode(false);
-  };
-
   // Streak state
   const [streakCount, setStreakCount] = useState(0);
-
-  // Partner Sync state
-  const reloadPartnerStatus = async () => {
-    try {
-      const status = await partnerService.getPartnerStatus();
-      if (status) {
-        setPartnerStatus(status);
-      }
-    } catch (e) { }
-  };
-
-  useEffect(() => {
-    reloadPartnerStatus();
-  }, [user?.id, isRefreshing]);
 
   useEffect(() => {
     let cancelled = false;
     const loadCycleSnapshot = async () => {
       if (!cancelled) setIsCycleLoading(true);
       try {
-        const [storedProfile, history] = await Promise.all([
+        const [storedProfile, history, dailyCheckInDates] = await Promise.all([
           getHealthProfileSafe(),
           cycleService.getCycleHistory(),
+          getDailyCheckInDatesSafe(),
         ]);
         const statusDate = new Date();
         const localToday = `${statusDate.getFullYear()}-${String(statusDate.getMonth() + 1).padStart(2, '0')}-${String(statusDate.getDate()).padStart(2, '0')}`;
-        const checkedInToday = (history?.logs || []).some((entry) => {
+        const checkedInToday = dailyCheckInDates.includes(localToday) || (history?.logs || []).some((entry) => {
           const entryDate = String(entry?.date || entry?.logged_at || entry?.created_at || '').slice(0, 10);
           return entryDate === localToday && (entry?.isDailyCheckIn === true || String(entry?.notes || '').includes('[DAILY_CHECK_IN]'));
         });
@@ -324,6 +270,7 @@ export default function HomeScreen({
           setCycleSnapshot({
             ...prediction,
             periodDateKeys,
+            cycleLogs: history?.logs || [],
             lastPeriodDate: profile.lastPeriodDate,
             cycleLength: profile.cycleLength,
             periodDuration: profile.periodDuration,
@@ -338,6 +285,7 @@ export default function HomeScreen({
         }
       }
     };
+    refreshCycleSnapshotRef.current = loadCycleSnapshot;
     loadCycleSnapshot();
     const unsubscribe = navigation?.addListener?.('focus', loadCycleSnapshot);
     return () => {
@@ -346,11 +294,74 @@ export default function HomeScreen({
     };
   }, [user?.id, navigation]);
 
-  const handleDismissPartnerCard = async () => {
-    setIsPartnerCardDismissed(true);
-    await partnerService.dismissPartnerCard(true);
-    showToastSuccess && showToastSuccess('Partner card hidden');
-  };
+  useEffect(() => {
+    if (!cycleSnapshot || isCycleLoading) return;
+
+    const allLogs = (cycleSnapshot.cycleLogs || [])
+      .slice()
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
+      .slice(-60);
+    const recentLogs = allLogs.slice(-30)
+      .map((entry) => ({
+        date: String(entry.date || entry.logged_at || '').slice(0, 10),
+        feeling: entry.feeling || undefined,
+        symptoms: Array.isArray(entry.symptoms) ? entry.symptoms.slice(0, 8) : [],
+        isPeriodDay: entry.isPeriodDay === true,
+        flowIntensity: entry.isPeriodDay ? entry.flowIntensity : undefined,
+      }));
+    const periodDateKeys = [...new Set([
+      ...(cycleSnapshot.periodDateKeys || []),
+      ...allLogs.filter((entry) => entry.isPeriodDay === true).map((entry) => String(entry.date || '').slice(0, 10)),
+    ])].filter(Boolean).sort();
+    const cycleStarts = periodDateKeys.filter((date, index) => {
+      if (index === 0) return true;
+      const currentDate = Date.parse(`${date}T00:00:00Z`);
+      const previousDate = Date.parse(`${periodDateKeys[index - 1]}T00:00:00Z`);
+      return Math.round((currentDate - previousDate) / 86400000) > 1;
+    });
+    const completedCycleLengths = cycleStarts.slice(1).map((date, index) => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${cycleStarts[index]}T00:00:00Z`)) / 86400000)).filter((days) => days > 0 && days <= 120).slice(-6);
+    const symptomCounts = new Map();
+    allLogs.forEach((entry) => (Array.isArray(entry.symptoms) ? entry.symptoms : []).forEach((symptom) => {
+      const label = String(symptom).replace(/\s*\(intensity\s+\d+\/10\)/i, '').trim();
+      if (label) symptomCounts.set(label, (symptomCounts.get(label) || 0) + 1);
+    }));
+    const recurringSymptoms = [...symptomCounts.entries()].filter(([, count]) => count > 1).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([symptom, entries]) => ({ symptom, entries }));
+    const healthContext = {
+      cycle: {
+        currentCycleDay: cycleSnapshot.currentCycleDay || null,
+        currentPhase: cycleSnapshot.currentPhase || null,
+        cycleLength: cycleSnapshot.cycleLength || null,
+        periodDuration: cycleSnapshot.periodDuration || null,
+        lastPeriodDate: cycleSnapshot.lastPeriodDate || null,
+        nextPeriodStartDate: cycleSnapshot.nextPeriodStartDate || null,
+        estimatedOvulationDate: cycleSnapshot.estimatedOvulationDate || null,
+        chanceOfGettingPregnant: cycleSnapshot.chanceOfGettingPregnant || null,
+      },
+      completedCycleLengthsDays: completedCycleLengths,
+      recurringLoggedSymptoms: recurringSymptoms,
+      recentCycleAndCheckInLogs: recentLogs,
+    };
+    const requestKey = JSON.stringify({ version: 2, userId: user?.id || user?.user_id, healthContext });
+    if (requestedHealthSummaryKey.current === requestKey) return;
+    requestedHealthSummaryKey.current = requestKey;
+    setAiHealthSummary('');
+    setAiHealthSummaryStatus('loading');
+
+    aiService.chatWithAgent(
+      'Write a calm, personalized Dr. Red health note for a minimalist home feed. Keep it between 60 and 90 words. Use only facts supported by the health context. Format as exactly three short sections separated by a blank line, with these exact labels: “Cycle:”, “Pattern:”, and “Try today:”. Cycle: one concise sentence with the current cycle timing and any relevant logged symptoms. Pattern: one concise, data-supported insight; if history is limited, say that in one short sentence. Try today: exactly two practical, low-risk tips as brief bullet points on separate lines. If no symptom is logged, do not imply the user has one; offer broadly useful tips without calling them personalized. Do not diagnose, infer pregnancy, invent data, or present predictions as certainties. Use a warm, steady, non-alarmist tone. Return only the post text, with no greeting or extra headings.',
+      [],
+      healthContext
+    ).then((result) => {
+      if (requestedHealthSummaryKey.current !== requestKey) return;
+      const reply = String(result?.reply || '').trim();
+      if (!reply) throw new Error('The AI returned an empty summary.');
+      setAiHealthSummary(reply);
+      setAiHealthSummaryStatus('ready');
+    }).catch(() => {
+      if (requestedHealthSummaryKey.current !== requestKey) return;
+      setAiHealthSummaryStatus('error');
+    });
+  }, [cycleSnapshot, isCycleLoading, user?.id, user?.user_id, aiHealthSummaryRetry]);
 
   useEffect(() => {
     if (typeof streakService?.getStreakData === 'function') {
@@ -494,12 +505,18 @@ export default function HomeScreen({
 
             <View style={{ alignItems: 'center', marginTop: 34, paddingHorizontal: 12 }}>
               <Text style={{ color: theme.textPrimary, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>
-                {selectedCycleSnapshot ? ovulationTitle : isCycleLoading ? 'Cycle forecast' : 'Your cycle'}
+                {showCycleLoadingState ? 'Cycle forecast' : selectedCycleSnapshot ? ovulationTitle : 'Your cycle'}
               </Text>
-              <Text style={{ color: theme.textPrimary, fontSize: selectedCycleSnapshot ? 42 : 28, lineHeight: selectedCycleSnapshot ? 52 : 36, fontWeight: '800', textAlign: 'center', marginTop: 3 }}>
-                {selectedCycleSnapshot ? (ovulationCountdown || '—') : isCycleLoading ? 'Updating…' : 'Add your details'}
-              </Text>
-              {selectedCycleSnapshot ? (
+              {showCycleLoadingState ? (
+                <View style={{ marginTop: 3 }}><CycleParticleBlob color={isDarkMode ? '#E5E5E5' : colors.primary} /></View>
+              ) : selectedCycleSnapshot ? (
+                <Text style={{ color: theme.textPrimary, fontSize: 42, lineHeight: 52, fontWeight: '800', textAlign: 'center', marginTop: 3 }}>
+                  {ovulationCountdown || '—'}
+                </Text>
+              ) : (
+                <Text style={{ color: theme.textPrimary, fontSize: 28, lineHeight: 36, fontWeight: '800', textAlign: 'center', marginTop: 3 }}>Add your details</Text>
+              )}
+              {!showCycleLoadingState && selectedCycleSnapshot ? (
                 <>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 25, gap: 5 }}>
                     <Text style={{ color: theme.textPrimary, fontSize: 15, textAlign: 'center' }}>{chanceLabel}</Text>
@@ -511,7 +528,7 @@ export default function HomeScreen({
                 </>
               ) : (
                 <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 12 }}>
-                  {isCycleLoading ? 'Loading your cycle details…' : 'Log your last period to see a personalized estimate.'}
+                  {showCycleLoadingState ? 'Loading your cycle details…' : 'Log your last period to see a personalized estimate.'}
                 </Text>
               )}
             </View>
@@ -531,337 +548,44 @@ export default function HomeScreen({
               ))}
             </View>
           </View>
+          {(isCycleLoading || cycleSnapshot) && (
+            <DoctorRedSummaryPost
+              summary={aiHealthSummary}
+              status={isCycleLoading ? 'loading' : aiHealthSummaryStatus}
+              theme={theme}
+              isDarkMode={isDarkMode}
+              onRetry={() => {
+                requestedHealthSummaryKey.current = '';
+                setAiHealthSummaryRetry((value) => value + 1);
+              }}
+              onTalk={() => navigation?.navigate('AICompanion', {
+                startVoice: true,
+                timestamp: Date.now(),
+              })}
+            />
+          )}
           {!hasCheckedInToday && !isDailyCheckInStatusLoading && <>
-          <View style={{ width: '100%', alignSelf: 'center', maxWidth: 700, minHeight: 430, alignItems: 'center', justifyContent: 'center', paddingVertical: 38, paddingHorizontal: 16, marginBottom: 10, backgroundColor: isDarkMode ? '#1B1B1B' : theme.card, borderRadius: 30, borderWidth: isDarkMode ? 0 : 1, borderColor: theme.cardBorder }}>
+          <View style={{ width: '100%', alignSelf: 'center', maxWidth: 700, minHeight: 430, alignItems: 'center', justifyContent: 'center', paddingVertical: 38, paddingHorizontal: 16, marginBottom: 12, backgroundColor: isDarkMode ? '#1B1B1B' : theme.card, borderRadius: 30, borderWidth: isDarkMode ? 0 : 1, borderColor: theme.cardBorder }}>
             <Image source={require('../../assets/daily_checkin_illustration.png')} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: Math.min(windowWidth * 0.48, 210), height: Math.min(windowWidth * 0.48, 210), marginBottom: 12 }} />
             <Text style={{ color: theme.textPrimary, fontSize: 29, lineHeight: 38, fontWeight: '400', textAlign: 'center', letterSpacing: -0.5 }}>{greeting}</Text>
             <TouchableOpacity onPress={() => setShowDailyCheckIn(true)} accessibilityRole="button" accessibilityLabel="Begin your daily check-in" activeOpacity={0.86} style={{ minHeight: 54, minWidth: 236, paddingHorizontal: 28, borderRadius: 30, backgroundColor: isDarkMode ? '#F5F5F5' : colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 76 }}>
               <Text style={{ color: isDarkMode ? '#171717' : '#FFFFFF', fontSize: 15, fontWeight: '700' }}>Begin Your Check-In</Text>
             </TouchableOpacity>
           </View>
-          <TouchableOpacity onPress={() => setShowDailyCheckIn(true)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Personalize daily check-in" style={{ minHeight: 48, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 14 }}>
-              <Ionicons name="options-outline" size={19} color={colors.primary} />
-              <Text style={{ color: theme.textSecondary, fontSize: 14, fontWeight: '600' }}>Personalize Daily Check-In</Text>
-          </TouchableOpacity>
           </>}
-          <HomeContentRail wide={isWideHome}>
-          {/* CARD 2: PARTNER RHYTHM & MOMENTS SYNC */}
-          {!isPartnerCardDismissed && (
-            <View
-              style={{
-                width: isWideHome ? homeCardWidth : '100%',
-                backgroundColor: isDarkMode ? '#241B1E' : '#FDF0F5',
-                borderRadius: 32,
-                padding: 20,
-                marginBottom: 14,
-                borderWidth: 1,
-                borderColor: isDarkMode ? '#3D252C' : 'rgba(251, 113, 133, 0.25)',
-                position: 'relative',
-                overflow: 'hidden',
-                shadowColor: '#F43F5E',
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: isDarkMode ? 0.2 : 0.06,
-                shadowRadius: 8,
-                elevation: 2,
-              }}
-            >
-              {/* Soft floating background heart watermark */}
-              <View
-                style={{
-                  position: 'absolute',
-                  top: -20,
-                  right: 10,
-                  opacity: 0.16,
-                }}
-                pointerEvents="none"
-              >
-                <Ionicons name="heart" size={130} color="#F43F5E" />
-              </View>
-
-              {/* Top Right: Dismiss X Button */}
-              <TouchableOpacity
-                activeOpacity={0.7}
-                style={{
-                  position: 'absolute',
-                  top: 16,
-                  right: 16,
-                  zIndex: 10,
-                  width: 28,
-                  height: 28,
-                  borderRadius: 14,
-                  backgroundColor: isDarkMode ? '#2B2B2B' : 'rgba(255, 255, 255, 0.85)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderWidth: 1,
-                  borderColor: isDarkMode ? '#363636' : 'rgba(251, 113, 133, 0.2)',
-                }}
-                onPress={handleDismissPartnerCard}
-                accessibilityLabel="Dismiss partner card"
-              >
-                <Ionicons name="close" size={16} color={isDarkMode ? '#ABABAB' : '#94A3B8'} />
-              </TouchableOpacity>
-
-              {/* Avatar & Hearts Connected Row */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 4, marginBottom: 8 }}>
-                {/* User Avatar */}
-                <View
-                  style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: 26,
-                    borderWidth: 2.5,
-                    borderColor: isDarkMode ? '#363636' : '#FFFFFF',
-                    overflow: 'hidden',
-                    backgroundColor: isDarkMode ? '#2B2B2B' : '#FFFFFF',
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.1,
-                    shadowRadius: 4,
-                    elevation: 2,
-                  }}
-                >
-                  <Image
-                    source={{
-                      uri:
-                        user?.avatar_url ||
-                        'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
-                    }}
-                    style={{ width: '100%', height: '100%', borderRadius: 26 }}
-                    resizeMode="cover"
-                  />
-                </View>
-
-                {/* Love Connection Hearts */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 12, gap: 5 }}>
-                  <Ionicons name="heart" size={13} color="#FB7185" />
-                  <Ionicons name="heart" size={17} color="#F43F5E" />
-                  <Ionicons name="heart" size={13} color="#FB7185" />
-                </View>
-
-                {/* Partner Avatar or Plus Button */}
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: 26,
-                    backgroundColor: isDarkMode ? '#2B2B2B' : '#FFFFFF',
-                    borderWidth: 2.5,
-                    borderColor: isDarkMode ? '#363636' : '#FFFFFF',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.1,
-                    shadowRadius: 4,
-                    elevation: 2,
-                  }}
-                  onPress={() => setShowPartnerModal(true)}
-                  accessibilityLabel="Partner action"
-                >
-                  {partnerStatus?.status === 'connected' ? (
-                    partnerStatus.partnerAvatarUrl ? (
-                      <Image
-                        source={{ uri: partnerStatus.partnerAvatarUrl }}
-                        style={{ width: '100%', height: '100%', borderRadius: 26 }}
-                        resizeMode="cover"
-                      />
-                    ) : (
-                      <View style={{ width: '100%', height: '100%', borderRadius: 26, backgroundColor: '#FFE4E6', alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ fontSize: 16, fontWeight: '900', color: '#BE123C' }}>
-                          {(partnerStatus.partnerName || 'P').charAt(0).toUpperCase()}
-                        </Text>
-                      </View>
-                    )
-                  ) : (
-                    <Ionicons name="add" size={26} color="#FB3B6B" />
-                  )}
-                </TouchableOpacity>
-              </View>
-
-              {/* Center Descriptive Headline */}
-              <Text
-                style={{
-                  fontSize: 16,
-                  fontWeight: '800',
-                  color: isDarkMode ? '#FFFFFF' : '#111827',
-                  textAlign: 'center',
-                  paddingHorizontal: 16,
-                  marginTop: 10,
-                  marginBottom: 16,
-                  lineHeight: 22,
-                }}
-              >
-                {partnerStatus?.status === 'connected'
-                  ? `Syncing rhythm and moments with ${partnerStatus.partnerName || 'your partner'}.`
-                  : 'Sync your rhythm and moments with your partner.'}
-              </Text>
-
-              {/* Primary Pink Action Pill Button */}
-              <TouchableOpacity
-                activeOpacity={0.88}
-                style={{
-                  backgroundColor: '#FB3B6B',
-                  paddingVertical: 14,
-                  borderRadius: 9999,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  shadowColor: '#FB3B6B',
-                  shadowOffset: { width: 0, height: 3 },
-                  shadowOpacity: 0.28,
-                  shadowRadius: 6,
-                  elevation: 3,
-                }}
-                onPress={() => setShowPartnerModal(true)}
-              >
-                <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.2 }}>
-                  {partnerStatus?.status === 'connected' ? 'Manage Partner Sync' : 'Invite partner'}
-                </Text>
-              </TouchableOpacity>
-            </View>
+          {(isCycleLoading || cycleSnapshot) && (
+            <CycleHistoryTrends
+              loading={isCycleLoading}
+              logs={cycleSnapshot?.cycleLogs || []}
+              lastPeriodDate={cycleSnapshot?.lastPeriodDate}
+              currentCycleDay={cycleSnapshot?.currentCycleDay}
+              cycleLength={cycleSnapshot?.cycleLength}
+              periodDuration={cycleSnapshot?.periodDuration}
+              theme={theme}
+              isDarkMode={isDarkMode}
+              onSeeAll={() => navigation?.navigate('CycleCalendar')}
+            />
           )}
-          </HomeContentRail>
-
-          {/* CARD 3: TELEMEDICINE SPECIALIST & VIRTUAL CLINIC */}
-          <TouchableOpacity
-            activeOpacity={0.92}
-            style={{
-              width: '100%',
-              backgroundColor: isDarkMode ? '#172722' : '#F0FDF9',
-              borderRadius: 32,
-              padding: 20,
-              marginBottom: 16,
-              borderWidth: 1,
-              borderColor: isDarkMode ? '#23443B' : 'rgba(13, 148, 136, 0.22)',
-              position: 'relative',
-              overflow: 'hidden',
-              shadowColor: '#0D9488',
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: isDarkMode ? 0.2 : 0.06,
-              shadowRadius: 8,
-              elevation: 2,
-            }}
-            onPress={() => navigation?.navigate('Telemed')}
-            accessibilityLabel="Consult with an OB-GYN"
-          >
-            {/* Soft decorative background stethoscope watermark */}
-            <View
-              style={{
-                position: 'absolute',
-                top: -15,
-                right: -10,
-                opacity: 0.08,
-              }}
-              pointerEvents="none"
-            >
-              <Ionicons name="medkit" size={140} color="#0D9488" />
-            </View>
-
-            {/* Content Row: Text + Vector Artwork */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <View style={{ flex: 1, paddingRight: 10 }}>
-                <Text style={{ fontSize: 20, fontWeight: '900', color: isDarkMode ? '#FFFFFF' : '#111827', lineHeight: 26 }}>
-                  Talk to a Doctor
-                </Text>
-                <Text style={{ fontSize: 13, fontWeight: '500', color: isDarkMode ? '#ABABAB' : '#64748B', marginTop: 4, lineHeight: 18 }}>
-                  Private video & chat care for cycle health, fertility, and wellness.
-                </Text>
-
-                {/* Teal Action Pill Button */}
-                <View
-                  style={{
-                    backgroundColor: '#0D9488',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    alignSelf: 'flex-start',
-                    paddingHorizontal: 18,
-                    paddingVertical: 10,
-                    borderRadius: 9999,
-                    marginTop: 14,
-                    shadowColor: '#0D9488',
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.25,
-                    shadowRadius: 4,
-                    elevation: 3,
-                  }}
-                >
-                  <Ionicons name="videocam" size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
-                  <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800', letterSpacing: 0.2 }}>
-                    Book Consultation
-                  </Text>
-                </View>
-              </View>
-
-              {/* Clinical Telemedicine Vector Illustration */}
-              <View style={{ width: 106, height: 106, alignItems: 'center', justifyContent: 'center', marginRight: -4 }}>
-                <Svg width={106} height={106} viewBox="0 0 106 106">
-                  {/* Outer soft teal circular glow */}
-                  <Circle cx="53" cy="53" r="46" fill="#CCFBF1" />
-                  <Circle cx="53" cy="53" r="38" fill="#E6FFFA" stroke="#99F6E4" strokeWidth="1.5" />
-
-                  {/* Consultation Video Screen Tablet */}
-                  <Rect x="25" y="24" width="56" height="58" rx="12" fill="#FFFFFF" stroke="#0D9488" strokeWidth="2" />
-                  {/* Camera notch */}
-                  <Circle cx="53" cy="30" r="1.8" fill="#0D9488" />
-
-                  {/* Clinician Avatar inside screen */}
-                  <Circle cx="53" cy="44" r="9" fill="#0D9488" />
-                  <Path d="M 37 66 C 37 56, 69 56, 69 66 Z" fill="#14B8A6" />
-                  {/* Medical Cross on Chest */}
-                  <Rect x="51.5" y="58" width="3" height="7" rx="1" fill="#FFFFFF" />
-                  <Rect x="49.5" y="60" width="7" height="3" rx="1" fill="#FFFFFF" />
-
-                  {/* Looping Stethoscope below */}
-                  <Path
-                    d="M 29 48 C 23 58, 26 76, 40 82 C 48 86, 64 85, 76 76"
-                    stroke="#0F766E"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                  {/* Stethoscope bell */}
-                  <Circle cx="76" cy="76" r="4.5" fill="#FFFFFF" stroke="#0F766E" strokeWidth="2" />
-                  <Circle cx="76" cy="76" r="2" fill="#0D9488" />
-
-                  {/* Golden Sparkle Star on top right (matching Card 1 aesthetic) */}
-                  <Polygon
-                    points="84,20 86,12 88,20 96,22 88,24 86,32 84,24 76,22"
-                    fill="#F59E0B"
-                  />
-                </Svg>
-              </View>
-            </View>
-          </TouchableOpacity>
-          <View style={{ marginTop: 12, marginBottom: 18 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 2 }}>
-              <Text style={{ fontSize: 19, fontWeight: '700', color: theme.textPrimary }}>Daily insights</Text>
-              <TouchableOpacity onPress={() => navigation?.navigate('Learn')} accessibilityRole="button" style={{ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                <Text style={{ fontSize: 13, fontWeight: '600', color: theme.textSecondary }}>See all</Text>
-                <Ionicons name="chevron-forward" size={15} color={theme.textSecondary} />
-              </TouchableOpacity>
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 2 }}>
-              {CYCLE_ARTICLES_DATA.slice(0, 3).map((article) => (
-                <TouchableOpacity
-                  key={article.id}
-                  onPress={() => handleOpenEduArticle(article)}
-                  activeOpacity={0.84}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Read ${article.title}`}
-                  style={{ width: 176, minHeight: 132, padding: 15, borderRadius: 20, borderWidth: 1, borderColor: theme.cardBorder, backgroundColor: theme.card, justifyContent: 'space-between' }}
-                >
-                  <View>
-                    <Text numberOfLines={1} style={{ color: colors.primary, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, marginBottom: 9 }}>{article.category}</Text>
-                    <Text numberOfLines={3} style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '700', lineHeight: 20 }}>{article.title}</Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-                    <Text style={{ color: theme.textMuted, fontSize: 11 }}>{article.readTime}</Text>
-                    <Ionicons name="arrow-forward" size={15} color={theme.textSecondary} />
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
         </ScrollView>
 
       {/* Notifications Bottom Sheet */}
@@ -1053,34 +777,7 @@ export default function HomeScreen({
         initialStreakData={{ appStreak: streakCount }}
       />
 
-      {/* Production-Ready Partner Sync Bottom Sheet Modal */}
-      <PartnerSyncModal
-        visible={showPartnerModal}
-        onClose={() => setShowPartnerModal(false)}
-        user={user}
-        onPartnerUpdated={(newStatus) => {
-          setPartnerStatus(newStatus);
-          setIsPartnerCardDismissed(!!newStatus?.cardDismissed);
-        }}
-      />
 
-      <EducationArticleModals
-        article={selectedEduArticle}
-        isReading={isFullReadingMode}
-        onReadFull={() => setIsFullReadingMode(true)}
-        onClosePreview={() => setSelectedEduArticle(null)}
-        onCloseReader={() => setIsFullReadingMode(false)}
-        onAskDrRed={(article) => {
-          const title = article?.title || 'this article';
-          setIsFullReadingMode(false);
-          setSelectedEduArticle(null);
-          navigation?.navigate('AICompanion', {
-            initialQuery: `Hi Dr. Red, I was reading your article "${title}". Can you give me more insights on how this relates to my health?`,
-            autoSend: true,
-            timestamp: Date.now(),
-          });
-        }}
-      />
 
       <DailyCheckInFlow
         visible={showDailyCheckIn}
@@ -1088,6 +785,7 @@ export default function HomeScreen({
         onComplete={(data) => {
           setHasCheckedInToday(true);
           setStreakCount(data?.appStreak || 1);
+          refreshCycleSnapshotRef.current?.();
         }}
       />
 

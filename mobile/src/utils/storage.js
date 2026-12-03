@@ -9,6 +9,7 @@ export const POSTMENOPAUSE_DATA_KEY = '@red_apple_postmenopause_data';
 export const HEALTH_PROFILE_KEY = '@red_apple_health_profile';
 export const HEALTH_MODE_KEY = '@red_apple_health_mode';
 export const CYCLE_LOGS_KEY = '@red_apple_cycle_logs';
+export const DAILY_CHECK_IN_DATES_KEY = '@red_apple_daily_check_in_dates';
 
 // Fast in-memory cache to guarantee synchronous safety and zero crashes
 let inMemorySession = {
@@ -21,6 +22,7 @@ let inMemorySession = {
   healthProfile: null,
   healthMode: null,
   cycleLogs: [],
+  dailyCheckInDates: [],
   streakData: null,
   profileMetrics: null,
 };
@@ -149,6 +151,7 @@ export async function clearAppSessionSafe() {
   inMemorySession.healthProfile = null;
   inMemorySession.healthMode = null;
   inMemorySession.cycleLogs = [];
+  inMemorySession.dailyCheckInDates = [];
   inMemorySession.streakData = null;
   inMemorySession.profileMetrics = null;
 
@@ -171,6 +174,7 @@ export async function clearAppSessionSafe() {
         AsyncStorage.removeItem(HEALTH_PROFILE_KEY),
         AsyncStorage.removeItem(HEALTH_MODE_KEY),
         AsyncStorage.removeItem(CYCLE_LOGS_KEY),
+        AsyncStorage.removeItem(DAILY_CHECK_IN_DATES_KEY),
         AsyncStorage.removeItem(STREAK_DATA_KEY),
         AsyncStorage.removeItem(PROFILE_METRICS_KEY),
         AsyncStorage.removeItem('@redapple_app_lock_pin'),
@@ -295,6 +299,31 @@ export async function addCycleLogSafe(log) {
   const updatedLogs = [log, ...filtered];
   await saveCycleLogsSafe(updatedLogs);
   return updatedLogs;
+}
+
+export async function getDailyCheckInDatesSafe() {
+  try {
+    const value = await AsyncStorage.getItem(DAILY_CHECK_IN_DATES_KEY);
+    if (value) {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) {
+        inMemorySession.dailyCheckInDates = parsed;
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return inMemorySession.dailyCheckInDates || [];
+}
+
+export async function recordDailyCheckInDateSafe(date) {
+  if (!date) return getDailyCheckInDatesSafe();
+  const current = await getDailyCheckInDatesSafe();
+  const next = Array.from(new Set([...current, String(date).slice(0, 10)])).sort();
+  inMemorySession.dailyCheckInDates = next;
+  try {
+    await AsyncStorage.setItem(DAILY_CHECK_IN_DATES_KEY, JSON.stringify(next));
+  } catch (e) {}
+  return next;
 }
 
 export const STREAK_DATA_KEY = '@red_apple_streak_vault';

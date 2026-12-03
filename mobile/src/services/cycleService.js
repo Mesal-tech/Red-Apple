@@ -5,6 +5,7 @@ import {
   saveCycleLogsSafe,
   addCycleLogSafe,
   getHealthProfileSafe,
+  recordDailyCheckInDateSafe,
 } from '../utils/storage';
 import { formatLocalDate, recordStreakActivity } from './streakService';
 
@@ -105,6 +106,24 @@ export function computeLocalFertilityPrediction(
     cycleLength,
     periodDuration,
   };
+}
+
+function mergeCycleEntryNotes(existingNotes, incomingNotes, isDailyCheckIn) {
+  const existing = String(existingNotes || '').trim();
+  const incoming = String(incomingNotes || '').trim();
+  const marker = '[DAILY_CHECK_IN]';
+  if (!incoming) return existing;
+
+  if (isDailyCheckIn) {
+    const preservedNotes = existing.split(marker)[0].trim();
+    const dailyNotes = incoming.includes(marker)
+      ? `${marker}\n${incoming.split(marker).slice(1).join(marker).trim()}`
+      : `${marker}\n${incoming}`;
+    return [preservedNotes, dailyNotes].filter(Boolean).join('\n');
+  }
+
+  if (existing.includes(marker)) return [existing, incoming].filter(Boolean).join('\n');
+  return incoming;
 }
 
 /**
@@ -381,28 +400,45 @@ export const cycleService = {
       date: logData.date || todayStr,
       feeling: logData.feeling || 'Normal',
       symptoms: logData.symptoms || [],
-      isPeriodDay: logData.isPeriodDay || false,
-      flowIntensity: logData.flowIntensity || 'medium',
+      isPeriodDay: logData.isPeriodDay === true,
+      flowIntensity: logData.isDailyCheckIn ? 'None' : (logData.flowIntensity || 'medium'),
       basalTemperature: logData.basalTemperature || null,
       notes: logData.notes || '',
       isDailyCheckIn: logData.isDailyCheckIn === true,
       logged_at: new Date().toISOString(),
     };
 
-    if (newLog.isPeriodDay) {
+    const existingLogs = await getCycleLogsSafe();
+    const existingLog = existingLogs.find((entry) => String(entry?.date || entry?.logged_at || entry?.created_at || '').slice(0, 10) === newLog.date);
+    const existingHasDailyCheckIn = existingLog?.isDailyCheckIn === true || String(existingLog?.notes || '').includes('[DAILY_CHECK_IN]');
+    if (newLog.isDailyCheckIn) await recordDailyCheckInDateSafe(newLog.date);
+
+    // Cycle and daily check-in share a calendar date, but saving one must not replace the other.
+    const logToSave = existingLog ? {
+      ...existingLog,
+      ...newLog,
+      isDailyCheckIn: newLog.isDailyCheckIn || existingHasDailyCheckIn,
+      isPeriodDay: newLog.isDailyCheckIn ? Boolean(existingLog.isPeriodDay) : newLog.isPeriodDay,
+      flowIntensity: newLog.isDailyCheckIn ? (existingLog.flowIntensity || 'None') : newLog.flowIntensity,
+      basalTemperature: newLog.isDailyCheckIn ? (existingLog.basalTemperature ?? null) : (logData.basalTemperature ?? existingLog.basalTemperature ?? null),
+      symptoms: newLog.isDailyCheckIn ? (existingLog.symptoms || []) : (logData.symptoms ?? existingLog.symptoms ?? []),
+      notes: mergeCycleEntryNotes(existingLog.notes, newLog.notes, newLog.isDailyCheckIn),
+    } : newLog;
+
+    if (logToSave.isPeriodDay) {
       try {
         const profile = await getHealthProfileSafe();
         const priorDate = profile?.lastPeriodDate ? new Date(`${String(profile.lastPeriodDate).split('T')[0]}T00:00:00Z`) : null;
-        const thisDate = new Date(`${newLog.date}T00:00:00Z`);
+        const thisDate = new Date(`${logToSave.date}T00:00:00Z`);
         const gap = priorDate ? Math.floor((thisDate - priorDate) / 86400000) : Number.POSITIVE_INFINITY;
         if (!priorDate || gap >= Number(profile?.periodDuration || 5)) {
-          await saveHealthProfileSafe({ ...(profile || {}), lastPeriodDate: newLog.date });
+          await saveHealthProfileSafe({ ...(profile || {}), lastPeriodDate: logToSave.date });
         }
       } catch (_) {}
     }
 
     // 1. Immediately persist to local storage
-    await addCycleLogSafe(newLog);
+    await addCycleLogSafe(logToSave);
 
     // 2. Advance streak activity deterministically
     try {
@@ -415,17 +451,15 @@ export const cycleService = {
     try {
       const res = await apiRequest('/cycles/log', {
         method: 'POST',
-        body: JSON.stringify(newLog),
+        body: JSON.stringify(logToSave),
       });
-      if (res && res.log) {
-        return res.log;
-      }
+      if (res && res.log) return { ...logToSave, ...res.log, isDailyCheckIn: logToSave.isDailyCheckIn, notes: logToSave.notes };
     } catch (err) {
       // Offline fallback: enqueue into persistent background retry queue
-      await syncQueueService.enqueue('CYCLE_LOG', newLog);
+      await syncQueueService.enqueue('CYCLE_LOG', logToSave);
     }
 
-    return newLog;
+    return logToSave;
   },
 
   /**

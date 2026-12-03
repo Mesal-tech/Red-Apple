@@ -160,6 +160,12 @@ export default function AIAssistantScreen({ navigation, route, healthContext = {
   }, [route?.params?.initialQuery, route?.params?.timestamp]);
 
   useEffect(() => {
+    if (!route?.params?.startVoice) return;
+    setIsVoiceChatActive(true);
+    navigation?.setParams?.({ startVoice: false });
+  }, [route?.params?.startVoice, route?.params?.timestamp, navigation]);
+
+  useEffect(() => {
     if (Platform.OS !== 'android') return;
 
     const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
