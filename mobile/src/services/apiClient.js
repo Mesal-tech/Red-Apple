@@ -29,7 +29,7 @@ export function getCandidateBaseUrls() {
   }
 
   // 1. Detect developer machine host IP dynamically when running through Expo Go or Metro bundler
-  const hostUri = Constants.expoConfig?.hostUri || Constants.manifest?.debuggerHost || '';
+  const hostUri = Constants.expoConfig?.hostUri || Constants.expoGoConfig?.debuggerHost || '';
   if (hostUri) {
     const host = hostUri.split(':')[0];
     if (host && host !== 'localhost' && host !== '127.0.0.1' && !host.includes('exp.direct')) {

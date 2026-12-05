@@ -36,7 +36,7 @@ export function clearGoogleAuthSession() {
  * In standalone/custom builds, it uses `redapple://oauthredirect`.
  */
 function getAppReturnUrl() {
-  const hostUri = Constants.expoConfig?.hostUri || Constants.manifest?.debuggerHost || '';
+  const hostUri = Constants.expoConfig?.hostUri || Constants.expoGoConfig?.debuggerHost || '';
   if (hostUri) {
     return `exp://${hostUri}/--/oauthredirect`;
   }

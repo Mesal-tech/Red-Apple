@@ -441,18 +441,18 @@ export default function CycleCalendarScreen({ navigation, route }) {
       <StatusBar barStyle={theme.statusBar} backgroundColor="transparent" translucent />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 6, paddingBottom: 12, width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center' }}>
-        <TouchableOpacity onPress={() => navigation?.goBack?.()} accessibilityLabel="Close calendar" style={{ width: 42, height: 42, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder }}>
-          <Ionicons name="chevron-back" size={22} color={theme.textPrimary} />
+        <TouchableOpacity onPress={() => navigation?.goBack?.()} accessibilityLabel="Close calendar" style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.subtleSurface, borderWidth: 1, borderColor: theme.cardBorder }}>
+          <Ionicons name="arrow-back" size={19} color={theme.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, paddingLeft: 12 }}>
-          <Text style={{ color: theme.textPrimary, fontSize: 19, fontWeight: '900' }}>Cycle calendar</Text>
-          <Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 2 }}>Your cycle, symptoms & patterns</Text>
+          <Text style={{ color: theme.textPrimary, fontSize: 18, fontWeight: '700' }}>Cycle calendar</Text>
+          <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 1 }}>Your cycle, symptoms & patterns</Text>
         </View>
-        <TouchableOpacity onPress={() => setCalendarMode((mode) => mode === 'month' ? 'year' : 'month')} accessibilityRole="button" accessibilityLabel={calendarMode === 'month' ? 'Show year overview' : 'Show month calendar'} style={{ width: 42, height: 42, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, marginRight: 8 }}>
-          <Ionicons name={calendarMode === 'month' ? 'grid-outline' : 'calendar-outline'} size={19} color={theme.textPrimary} />
+        <TouchableOpacity onPress={() => setCalendarMode((mode) => mode === 'month' ? 'year' : 'month')} accessibilityRole="button" accessibilityLabel={calendarMode === 'month' ? 'Show year overview' : 'Show month calendar'} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.subtleSurface, borderWidth: 1, borderColor: theme.cardBorder, marginRight: 8 }}>
+          <Ionicons name={calendarMode === 'month' ? 'grid-outline' : 'calendar-outline'} size={18} color={theme.textPrimary} />
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => setShowCalendarHelp(true)} accessibilityRole="button" accessibilityLabel="Cycle calendar help" style={{ width: 42, height: 42, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder }}>
-          <Ionicons name="help-circle-outline" size={20} color={theme.textSecondary} />
+        <TouchableOpacity onPress={() => setShowCalendarHelp(true)} accessibilityRole="button" accessibilityLabel="Cycle calendar help" style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.subtleSurface, borderWidth: 1, borderColor: theme.cardBorder }}>
+          <Ionicons name="help-circle-outline" size={19} color={theme.textSecondary} />
         </TouchableOpacity>
       </View>
 
@@ -516,8 +516,8 @@ export default function CycleCalendarScreen({ navigation, route }) {
           getItemLayout={(_, index) => ({ length: monthItemHeight, offset: monthItemHeight * index, index })}
           renderItem={({ item: month }) => (
             <View style={{ height: monthItemHeight, paddingVertical: 7, width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center' }}>
-              <View style={{ flex: 1, paddingTop: isWideScreen ? 8 : 12, paddingHorizontal: 8, backgroundColor: theme.card, borderRadius: 24, borderWidth: 1, borderColor: theme.cardBorder }}>
-                <Text style={{ height: isWideScreen ? 24 : 26, lineHeight: isWideScreen ? 24 : 26, textAlign: 'center', color: theme.textPrimary, fontSize: 17, fontWeight: '800', marginBottom: 4 }}>{month.monthTitle}</Text>
+              <View style={{ flex: 1, paddingTop: isWideScreen ? 8 : 12, paddingHorizontal: 8, backgroundColor: theme.card, borderRadius: 20, borderWidth: 1, borderColor: theme.cardBorder }}>
+                <Text style={{ height: isWideScreen ? 24 : 26, lineHeight: isWideScreen ? 24 : 26, textAlign: 'center', color: theme.textPrimary, fontSize: 16, fontWeight: '700', marginBottom: 4 }}>{month.monthTitle}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{month.cells.map((cell) => renderDay(cell))}</View>
               </View>
             </View>
@@ -566,14 +566,14 @@ export default function CycleCalendarScreen({ navigation, route }) {
         />
       )}
 
-      <View style={{ width: isWideScreen ? '100%' : undefined, maxWidth: contentMaxWidth, alignSelf: isWideScreen ? 'center' : 'stretch', marginHorizontal: isWideScreen ? 0 : 18, marginTop: 2, marginBottom: 9, padding: 13, borderRadius: 22, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder }}>
+      <View style={{ width: isWideScreen ? '100%' : undefined, maxWidth: contentMaxWidth, alignSelf: isWideScreen ? 'center' : 'stretch', marginHorizontal: isWideScreen ? 0 : 18, marginTop: 2, marginBottom: 10, padding: 14, borderRadius: 18, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: theme.textSecondary, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, textTransform: 'uppercase' }}>Selected day</Text>
-            <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: '900', marginTop: 2 }}>{selectedDateLabel}</Text>
+            <Text style={{ color: theme.textSecondary, fontSize: 10, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase' }}>Selected day</Text>
+            <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: '700', marginTop: 2 }}>{selectedDateLabel}</Text>
           </View>
-          <TouchableOpacity onPress={openSelectedLogSheet} accessibilityRole="button" accessibilityLabel={`${selectedLog ? 'Edit' : 'Add'} check-in for ${selectedDateKey}`} style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name={selectedLog ? 'create-outline' : 'add'} size={19} color={colors.primary} />
+          <TouchableOpacity onPress={openSelectedLogSheet} accessibilityRole="button" accessibilityLabel={`${selectedLog ? 'Edit' : 'Add'} check-in for ${selectedDateKey}`} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: theme.subtleSurface, borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={selectedLog ? 'create-outline' : 'add'} size={18} color={theme.textPrimary} />
           </TouchableOpacity>
         </View>
         {selectedLog ? (
@@ -591,71 +591,77 @@ export default function CycleCalendarScreen({ navigation, route }) {
         )}
       </View>
 
-      <View style={{ width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center', paddingHorizontal: 18, paddingBottom: 9, backgroundColor: theme.background }}>
-        <TouchableOpacity onPress={openSelectedLogSheet} accessibilityRole="button" accessibilityLabel={`${selectedLog ? 'Edit' : 'Log'} symptoms for ${selectedDateKey}`} activeOpacity={0.85} style={{ minHeight: 50, maxWidth: isWideScreen ? 360 : undefined, alignSelf: isWideScreen ? 'flex-end' : 'stretch', paddingHorizontal: 20, borderRadius: 17, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={selectedLog ? 'create-outline' : 'add-circle-outline'} size={19} color="#FFFFFF" style={{ marginRight: 8 }} />
-          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{selectedLog ? 'Edit check-in' : `Log check-in · ${selectedDateKey}`}</Text>
+      <View style={{ width: '100%', maxWidth: contentMaxWidth, alignSelf: 'center', paddingHorizontal: 18, paddingBottom: 10, backgroundColor: theme.background }}>
+        <TouchableOpacity onPress={openSelectedLogSheet} accessibilityRole="button" accessibilityLabel={`${selectedLog ? 'Edit' : 'Log'} symptoms for ${selectedDateKey}`} activeOpacity={0.85} style={{ minHeight: 50, maxWidth: isWideScreen ? 360 : undefined, alignSelf: isWideScreen ? 'flex-end' : 'stretch', paddingHorizontal: 20, borderRadius: 9999, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={selectedLog ? 'create-outline' : 'add-circle-outline'} size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>{selectedLog ? 'Edit check-in' : `Log check-in · ${selectedDateKey}`}</Text>
         </TouchableOpacity>
       </View>
 
       <AppBottomSheet visible={showLogSheet} onClose={() => setShowLogSheet(false)} showHandle scrollable maxHeight="88%">
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 }}>
-          <Text style={{ color: theme.textPrimary, fontSize: 21, fontWeight: '900' }}>Daily check-in</Text>
+          <Text style={{ color: theme.textPrimary, fontSize: 20, fontWeight: '700' }}>Daily check-in</Text>
           <Text style={{ color: theme.textSecondary, fontSize: 13, marginTop: 4, marginBottom: 20 }}>{selectedDateKey} · Log how you feel and what you notice</Text>
-          <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800', marginBottom: 10 }}>Was this a period day?</Text>
+          <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '700', marginBottom: 10 }}>Was this a period day?</Text>
           <View style={{ flexDirection: 'row', marginBottom: 20 }}>
             {[['No', false], ['Yes', true]].map(([label, value]) => (
-              <TouchableOpacity key={label} onPress={() => setIsPeriodDay(value)} style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22, marginRight: 9, backgroundColor: isPeriodDay === value ? colors.primary : theme.subtleSurface }}>
-                <Text style={{ color: isPeriodDay === value ? '#FFFFFF' : theme.textPrimary, fontWeight: '700' }}>{label}</Text>
+              <TouchableOpacity key={label} onPress={() => setIsPeriodDay(value)} style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 9999, marginRight: 9, backgroundColor: isPeriodDay === value ? colors.primary : theme.subtleSurface, borderWidth: isPeriodDay === value ? 0 : 1, borderColor: theme.cardBorder }}>
+                <Text style={{ color: isPeriodDay === value ? '#FFFFFF' : theme.textPrimary, fontWeight: '600', fontSize: 13 }}>{label}</Text>
               </TouchableOpacity>
             ))}
           </View>
           {isPeriodDay && (
             <>
-              <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800', marginBottom: 10 }}>Flow</Text>
+              <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '700', marginBottom: 10 }}>Flow</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 20 }}>
-                {['Spotting', 'Light', 'Medium', 'Heavy'].map((flow) => (
-                  <TouchableOpacity key={flow} onPress={() => setSelectedFlow(flow)} style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: 20, marginRight: 8, marginBottom: 8, backgroundColor: selectedFlow === flow ? (isDarkMode ? '#483753' : '#F3E8FF') : theme.subtleSurface, borderWidth: selectedFlow === flow ? 1 : 0, borderColor: colors.primary }}>
-                    <Text style={{ color: theme.textPrimary, fontWeight: selectedFlow === flow ? '800' : '600', fontSize: 13 }}>{flow}</Text>
-                  </TouchableOpacity>
-                ))}
+                {['Spotting', 'Light', 'Medium', 'Heavy'].map((flow) => {
+                  const selected = selectedFlow === flow;
+                  return (
+                    <TouchableOpacity key={flow} onPress={() => setSelectedFlow(flow)} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 9999, marginRight: 8, marginBottom: 8, backgroundColor: selected ? (isDarkMode ? 'rgba(220, 38, 38, 0.16)' : '#FEF2F2') : theme.subtleSurface, borderWidth: 1, borderColor: selected ? colors.primary : theme.cardBorder }}>
+                      <Text style={{ color: selected ? colors.primary : theme.textPrimary, fontWeight: selected ? '700' : '600', fontSize: 13 }}>{flow}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             </>
           )}
-          <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800', marginBottom: 10 }}>How are you feeling?</Text>
+          <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '700', marginBottom: 10 }}>How are you feeling?</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 18 }}>
-            {FEELINGS.map((feeling) => (
-              <TouchableOpacity key={feeling} onPress={() => setSelectedFeeling(feeling)} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, paddingVertical: 9, borderRadius: 20, marginRight: 8, marginBottom: 8, backgroundColor: selectedFeeling === feeling ? FEELING_MARKERS[feeling].background : theme.subtleSurface, borderWidth: selectedFeeling === feeling ? 1 : 0, borderColor: colors.primary }}>
-                <Text style={{ fontSize: 14, marginRight: 5 }}>{FEELING_MARKERS[feeling].icon}</Text>
-                <Text style={{ color: theme.textPrimary, fontWeight: selectedFeeling === feeling ? '800' : '600', fontSize: 13 }}>{feeling}</Text>
-              </TouchableOpacity>
-            ))}
+            {FEELINGS.map((feeling) => {
+              const selected = selectedFeeling === feeling;
+              return (
+                <TouchableOpacity key={feeling} onPress={() => setSelectedFeeling(feeling)} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, paddingVertical: 9, borderRadius: 9999, marginRight: 8, marginBottom: 8, backgroundColor: selected ? (isDarkMode ? 'rgba(220, 38, 38, 0.16)' : '#FEF2F2') : theme.subtleSurface, borderWidth: 1, borderColor: selected ? colors.primary : theme.cardBorder }}>
+                  <Text style={{ fontSize: 14, marginRight: 5 }}>{FEELING_MARKERS[feeling].icon}</Text>
+                  <Text style={{ color: selected ? colors.primary : theme.textPrimary, fontWeight: selected ? '700' : '600', fontSize: 13 }}>{feeling}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
-          <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800', marginBottom: 10 }}>Any symptoms?</Text>
+          <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '700', marginBottom: 10 }}>Any symptoms?</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 20 }}>
             {TRACKABLE_SYMPTOMS.map((symptom) => {
               const active = selectedSymptoms.includes(symptom);
               const marker = SYMPTOM_MARKERS[symptom];
-              return <TouchableOpacity key={symptom} onPress={() => setSelectedSymptoms((current) => active ? current.filter((item) => item !== symptom) : [...current, symptom])} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 20, marginRight: 8, marginBottom: 8, backgroundColor: active ? (isDarkMode ? '#483753' : '#F3E8FF') : theme.subtleSurface, borderWidth: active ? 1 : 0, borderColor: colors.primary }}>
+              return <TouchableOpacity key={symptom} onPress={() => setSelectedSymptoms((current) => active ? current.filter((item) => item !== symptom) : [...current, symptom])} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 9999, marginRight: 8, marginBottom: 8, backgroundColor: active ? (isDarkMode ? 'rgba(220, 38, 38, 0.16)' : '#FEF2F2') : theme.subtleSurface, borderWidth: 1, borderColor: active ? colors.primary : theme.cardBorder }}>
                 <Text style={{ fontSize: 14, marginRight: 5 }}>{marker.icon}</Text>
-                <Text style={{ color: theme.textPrimary, fontWeight: active ? '800' : '600', fontSize: 13 }}>{symptom}</Text>
+                <Text style={{ color: active ? colors.primary : theme.textPrimary, fontWeight: active ? '700' : '600', fontSize: 13 }}>{symptom}</Text>
               </TouchableOpacity>;
             })}
           </View>
           {selectedSymptoms.includes('Cramps') && (
             <View style={{ marginBottom: 18 }}>
-              <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '800', marginBottom: 9 }}>Cramp intensity · {painIntensity}/10</Text>
+              <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '700', marginBottom: 9 }}>Cramp intensity · {painIntensity}/10</Text>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => (
-                  <TouchableOpacity key={value} onPress={() => setPainIntensity(value)} style={{ width: 29, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: painIntensity === value ? colors.primary : theme.subtleSurface }}>
-                    <Text style={{ color: painIntensity === value ? '#FFFFFF' : theme.textPrimary, fontWeight: '700', fontSize: 12 }}>{value}</Text>
+                  <TouchableOpacity key={value} onPress={() => setPainIntensity(value)} style={{ width: 29, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: painIntensity === value ? colors.primary : theme.subtleSurface, borderWidth: painIntensity === value ? 0 : 1, borderColor: theme.cardBorder }}>
+                    <Text style={{ color: painIntensity === value ? '#FFFFFF' : theme.textPrimary, fontWeight: '600', fontSize: 12 }}>{value}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
             </View>
           )}
-          <TouchableOpacity disabled={isSavingLog} onPress={saveSelectedLog} style={{ minHeight: 52, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: isSavingLog ? 0.65 : 1 }}>
-            {isSavingLog ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>Save check-in</Text>}
+          <TouchableOpacity disabled={isSavingLog} onPress={saveSelectedLog} style={{ minHeight: 50, borderRadius: 9999, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: isSavingLog ? 0.65 : 1 }}>
+            {isSavingLog ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Save check-in</Text>}
           </TouchableOpacity>
         </ScrollView>
       </AppBottomSheet>
@@ -668,19 +674,19 @@ export default function CycleCalendarScreen({ navigation, route }) {
         maxHeight="60%"
       >
         <View style={{ alignItems: 'center', paddingHorizontal: 8, paddingTop: 12, paddingBottom: 8 }}>
-          <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: isDarkMode ? '#3A1E22' : '#FFF2D1', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-            <Ionicons name="calendar-outline" size={36} color={isDarkMode ? '#FF8A98' : '#D97706'} />
+          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: theme.subtleSurface, borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+            <Ionicons name="calendar-outline" size={26} color={theme.textPrimary} />
           </View>
-          <Text style={{ color: theme.textPrimary, fontSize: 20, fontWeight: '900', textAlign: 'center', marginBottom: 10 }}>Understanding your cycle calendar</Text>
-          <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 22, textAlign: 'center', marginBottom: 20 }}>
-            Pink days mark your period, teal days show an estimated fertile window, and the darker teal day marks estimated ovulation. Predictions use your logged cycles when available and can still be wrong. They are not reliable contraception. Tap a date to select it and log what you notice.
+          <Text style={{ color: theme.textPrimary, fontSize: 18, fontWeight: '700', textAlign: 'center', marginBottom: 8 }}>Understanding your cycle calendar</Text>
+          <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 21, textAlign: 'center', marginBottom: 20 }}>
+            Pink days mark your period, teal days show an estimated fertile window, and the amber day marks estimated ovulation. Predictions use your logged cycles when available and can still be wrong. They are not reliable contraception. Tap a date to select it and log what you notice.
           </Text>
           <TouchableOpacity
             onPress={() => setShowCalendarHelp(false)}
             activeOpacity={0.85}
-            style={{ minWidth: 132, alignItems: 'center', justifyContent: 'center', borderRadius: 24, backgroundColor: isDarkMode ? '#FFFFFF' : '#111827', paddingHorizontal: 24, paddingVertical: 13 }}
+            style={{ minWidth: 132, alignItems: 'center', justifyContent: 'center', borderRadius: 9999, backgroundColor: isDarkMode ? '#FFFFFF' : '#111827', paddingHorizontal: 24, paddingVertical: 13 }}
           >
-            <Text style={{ color: isDarkMode ? '#161616' : '#FFFFFF', fontSize: 14, fontWeight: '800' }}>Got it</Text>
+            <Text style={{ color: isDarkMode ? '#161616' : '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Got it</Text>
           </TouchableOpacity>
         </View>
       </AppBottomSheet>

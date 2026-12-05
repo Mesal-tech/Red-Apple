@@ -9,11 +9,13 @@ import {
   KeyboardAvoidingView,
   Keyboard,
   Platform,
+  Pressable,
   StatusBar,
   Animated,
   Modal,
+  useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import DoctorRedVoiceModal from '../components/DoctorRedVoiceModal';
 import aiService from '../services/aiService';
@@ -64,6 +66,10 @@ function AssistantReply({ content, color }) {
 export default function AIAssistantScreen({ navigation, route, healthContext = {}, onClose }) {
   const { user } = useAuth();
   const { isDarkMode, theme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  const menuButtonRef = useRef(null);
+  const [menuAnchor, setMenuAnchor] = useState({ top: (insets?.top || 0) + 52, right: 16 });
   const [messages, setMessages] = useState([]);
   const [chatRestored, setChatRestored] = useState(false);
   const handledEntrySeed = useRef(null);
@@ -104,7 +110,7 @@ export default function AIAssistantScreen({ navigation, route, healthContext = {
     if (!chatRestored || !seed || handledEntrySeed.current === seed) return;
     const openings = {
       gentle_checkin: { content: 'Hey, I’m here if you’d like a gentle check-in.', replies: ['I’m doing okay', 'I have a question', 'Just looking around'] },
-      playful_checkin: { content: 'Dr. Red reporting in 🍎 Want a quick check-in?', replies: ['Let’s do it', 'I have a question', 'Maybe later'] },
+      playful_checkin: { content: 'Dr. Red here. Want a quick check-in?', replies: ['Let’s do it', 'I have a question', 'Maybe later'] },
       streak_win: { content: 'Nice to see you back. What would feel helpful today?', replies: ['A quick check-in', 'Ask Dr. Red', 'Explore the app'] },
     };
     const opening = openings[seed] || openings.gentle_checkin;
@@ -490,10 +496,10 @@ export default function AIAssistantScreen({ navigation, route, healthContext = {
         <TouchableOpacity
           activeOpacity={0.7}
           style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
-            backgroundColor: isDarkMode ? '#2B2B2B' : '#F9FAFB',
+            width: 38,
+            height: 38,
+            borderRadius: 19,
+            backgroundColor: theme.subtleSurface,
             borderColor: theme.cardBorder,
             borderWidth: 1,
             alignItems: 'center',
@@ -502,59 +508,122 @@ export default function AIAssistantScreen({ navigation, route, healthContext = {
           onPress={handleBack}
           accessibilityLabel="Back"
         >
-          <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
+          <Ionicons name="arrow-back" size={19} color={theme.textPrimary} />
         </TouchableOpacity>
 
+        <Text className="text-[15px] font-semibold" style={{ color: theme.textPrimary }}>
+          Dr. Red
+        </Text>
+
         <TouchableOpacity
+          ref={menuButtonRef}
           activeOpacity={0.7}
           style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
-            backgroundColor: isDarkMode ? '#2B2B2B' : '#F9FAFB',
+            width: 38,
+            height: 38,
+            borderRadius: 19,
+            backgroundColor: theme.subtleSurface,
             borderColor: theme.cardBorder,
             borderWidth: 1,
             alignItems: 'center',
             justifyContent: 'center',
           }}
-          onPress={() => setShowOptionsMenu(!showOptionsMenu)}
+          onPress={() => {
+            if (showOptionsMenu) {
+              setShowOptionsMenu(false);
+              return;
+            }
+            if (menuButtonRef.current?.measureInWindow) {
+              menuButtonRef.current.measureInWindow((x, y, width, height) => {
+                if (typeof y === 'number' && typeof height === 'number') {
+                  setMenuAnchor({
+                    top: y + height + 8,
+                    right: Math.max(16, windowWidth - (x + width)),
+                  });
+                }
+                setShowOptionsMenu(true);
+              });
+            } else {
+              setShowOptionsMenu(true);
+            }
+          }}
           accessibilityLabel="Options menu"
         >
-          <Ionicons name="ellipsis-vertical" size={18} color={theme.textPrimary} />
+          <Ionicons name="ellipsis-horizontal" size={18} color={theme.textPrimary} />
         </TouchableOpacity>
       </View>
 
-      {/* Options Dropdown Menu */}
-      {showOptionsMenu && (
-        <View
-          className="absolute top-16 right-4 z-50 rounded-2xl p-2 shadow-xl w-52"
-          style={{
-            backgroundColor: theme.card,
-            borderColor: theme.cardBorder,
-            borderWidth: 1,
-          }}
+      <Modal
+        transparent
+        statusBarTranslucent
+        visible={showOptionsMenu}
+        animationType="fade"
+        onRequestClose={() => setShowOptionsMenu(false)}
+      >
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.14)' }}
+          onPress={() => setShowOptionsMenu(false)}
         >
-          <TouchableOpacity
-            className="flex-row items-center gap-2.5 px-3 py-2.5 rounded-xl"
-            onPress={handleClearChat}
-          >
-            <Ionicons name="refresh-outline" size={17} color={theme.textPrimary} />
-            <Text className="text-xs font-semibold" style={{ color: theme.textPrimary }}>Clear Conversation</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center gap-2.5 px-3 py-2.5 rounded-xl mt-1"
-            style={{ borderTopWidth: 1, borderTopColor: theme.divider }}
-            onPress={() => {
-              setShowOptionsMenu(false);
-              navigation?.navigate('Telemed');
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{
+              position: 'absolute',
+              top: menuAnchor.top,
+              right: menuAnchor.right,
+              width: 216,
+              borderRadius: 16,
+              overflow: 'hidden',
+              backgroundColor: theme.card,
+              borderColor: theme.cardBorder,
+              borderWidth: 1,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 8 },
+              shadowOpacity: isDarkMode ? 0.35 : 0.12,
+              shadowRadius: 16,
+              elevation: 10,
             }}
           >
-            <Ionicons name="videocam-outline" size={17} color="#008080" />
-            <Text className="text-xs font-semibold text-teal-600">Consult Doctor</Text>
-          </TouchableOpacity>
-        </View>
-      )}
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={handleClearChat}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                paddingHorizontal: 14,
+                paddingVertical: 13,
+              }}
+            >
+              <Ionicons name="refresh-outline" size={17} color={theme.textSecondary} />
+              <Text style={{ fontSize: 14, fontWeight: '600', color: theme.textPrimary }}>
+                Clear conversation
+              </Text>
+            </TouchableOpacity>
+
+            <View style={{ height: 1, backgroundColor: theme.divider }} />
+
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => {
+                setShowOptionsMenu(false);
+                navigation?.navigate('Telemed');
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                paddingHorizontal: 14,
+                paddingVertical: 13,
+              }}
+            >
+              <Ionicons name="videocam-outline" size={17} color={theme.textSecondary} />
+              <Text style={{ fontSize: 14, fontWeight: '600', color: theme.textPrimary }}>
+                Consult a doctor
+              </Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* Main Chat Thread */}
       <KeyboardAvoidingView
@@ -563,58 +632,41 @@ export default function AIAssistantScreen({ navigation, route, healthContext = {
         style={Platform.OS === 'android' && androidKeyboardHeight > 0 ? { paddingBottom: androidKeyboardHeight } : {}}
       >
         {messages.length === 0 ? (
-          /* Empty Hero State */
           <ScrollView
             className="flex-1 px-5"
-            contentContainerStyle={{ paddingTop: 42, paddingBottom: 30, alignItems: 'center' }}
+            contentContainerStyle={{ paddingTop: 28, paddingBottom: 30 }}
             showsVerticalScrollIndicator={false}
           >
-            <View
-              className="w-16 h-16 rounded-full items-center justify-center mb-5"
-              style={{
-                backgroundColor: isDarkMode ? '#35181D' : '#FEF2F2',
-                borderColor: isDarkMode ? '#5C222A' : '#FEE2E2',
-                borderWidth: 1,
-              }}
-            >
-              <Ionicons name="sparkles" size={28} color="#DC2626" />
-            </View>
-            <Text className="text-[27px] font-bold text-center tracking-tight" style={{ color: theme.textPrimary, letterSpacing: -0.7 }}>
+            <Text className="text-[26px] font-bold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: -0.6 }}>
               Your health, with more clarity.
             </Text>
-            <Text className="text-[15px] text-center mt-2 px-4 leading-6" style={{ color: theme.textSecondary }}>
+            <Text className="text-[15px] mt-2 leading-6" style={{ color: theme.textSecondary }}>
               Ask Dr. Red about your cycle, symptoms, pregnancy, or reproductive wellness.
             </Text>
 
-            {/* Quick Starters */}
             <View className="w-full mt-8">
-              <Text className="text-[11px] font-bold uppercase tracking-widest mb-3 px-1" style={{ color: theme.textSecondary }}>
-                Start with a topic
+              <Text className="text-[11px] font-semibold uppercase tracking-widest mb-3" style={{ color: theme.textSecondary }}>
+                Suggested topics
               </Text>
-              <View className="flex-row flex-wrap justify-between">
-                {quickPrompts.map((p) => (
+              <View
+                className="rounded-2xl overflow-hidden border"
+                style={{ backgroundColor: theme.card, borderColor: theme.cardBorder }}
+              >
+                {quickPrompts.map((p, idx) => (
                   <TouchableOpacity
                     key={p.id}
-                    activeOpacity={0.8}
-                    className="rounded-[20px] p-3.5 mb-2.5"
-                    style={{
-                      backgroundColor: theme.card,
-                      borderColor: theme.cardBorder,
-                      borderWidth: 1,
-                      width: '48.5%',
-                      minHeight: 104,
-                    }}
+                    activeOpacity={0.75}
+                    className="flex-row items-center justify-between px-4 py-3.5"
+                    style={idx < quickPrompts.length - 1 ? { borderBottomWidth: 1, borderBottomColor: theme.cardBorder } : undefined}
                     onPress={() => handleSendMessage(p.prompt)}
                   >
-                    <View className="flex-1 justify-between">
-                      <Text className="text-[12px] font-bold leading-5" style={{ color: theme.textPrimary }}>{p.label}</Text>
-                      <Text className="text-[11px] mt-2 leading-4" style={{ color: theme.textSecondary }} numberOfLines={2}>
+                    <View className="flex-1 pr-3">
+                      <Text className="text-sm font-semibold" style={{ color: theme.textPrimary }}>{p.label}</Text>
+                      <Text className="text-xs mt-0.5 leading-4" style={{ color: theme.textSecondary }} numberOfLines={1}>
                         {p.prompt}
                       </Text>
                     </View>
-                    <View className="absolute right-3 bottom-3">
-                      <Ionicons name="arrow-forward" size={14} color="#DC2626" />
-                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
                   </TouchableOpacity>
                 ))}
               </View>
@@ -662,54 +714,54 @@ export default function AIAssistantScreen({ navigation, route, healthContext = {
                             if (action.tool === 'log_symptoms') {
                               const symptomsList = Array.isArray(action.args?.symptoms) ? action.args.symptoms : [];
                               const flow = action.args?.flowIntensity;
-                              return (
-                                <View
-                                  key={action.id || `act_${actIdx}`}
-                                  className="bg-emerald-50/90 border border-emerald-200 rounded-2xl p-3 w-full shadow-2xs"
-                                >
-                                  <View className="flex-row items-center justify-between mb-1.5">
-                                    <View className="flex-row items-center gap-1.5">
-                                      <View className="w-5 h-5 rounded-full bg-emerald-600 items-center justify-center">
-                                        <Ionicons name="checkmark" size={13} color="#FFFFFF" />
-                                      </View>
-                                      <Text className="text-xs font-bold text-emerald-950">
-                                        Logged to Health Tracker
-                                      </Text>
-                                    </View>
-                                    <Text className="text-[10px] font-semibold text-emerald-700 uppercase">Today</Text>
-                                  </View>
-
-                                  {symptomsList.length > 0 && (
-                                    <View className="flex-row flex-wrap gap-1.5 mt-1">
-                                      {symptomsList.map((symp, sIdx) => (
-                                        <View key={sIdx} className="bg-white border border-emerald-200/80 rounded-lg px-2 py-0.5">
-                                          <Text className="text-[11px] font-semibold text-emerald-800 capitalize">{symp}</Text>
-                                        </View>
-                                      ))}
-                                      {flow && flow !== 'None' && (
-                                        <View className="bg-red-50 border border-red-200 rounded-lg px-2 py-0.5">
-                                          <Text className="text-[11px] font-bold text-red-700">{flow} Flow</Text>
-                                        </View>
-                                      )}
-                                    </View>
-                                  )}
-
-                                  {action.args?.notes ? (
-                                    <Text className="text-[11px] text-emerald-800/80 mt-1.5 italic" numberOfLines={2}>
-                                      "{action.args.notes}"
-                                    </Text>
-                                  ) : null}
-
-                                  <TouchableOpacity
-                                    activeOpacity={0.75}
-                                    className="mt-2 pt-2 border-t border-emerald-200/60 flex-row items-center justify-between"
-                                    onPress={() => navigation?.navigate('CycleTracking')}
+                                return (
+                                  <View
+                                    key={action.id || `act_${actIdx}`}
+                                    className="rounded-2xl p-3.5 w-full border"
+                                    style={{ backgroundColor: theme.card, borderColor: theme.cardBorder }}
                                   >
-                                    <Text className="text-[11px] font-bold text-emerald-800">View Cycle Calendar</Text>
-                                    <Ionicons name="arrow-forward" size={13} color="#065F46" />
-                                  </TouchableOpacity>
-                                </View>
-                              );
+                                    <View className="flex-row items-center justify-between mb-1.5">
+                                      <View className="flex-row items-center gap-2">
+                                        <Ionicons name="checkmark-circle" size={16} color="#16A34A" />
+                                        <Text className="text-xs font-bold" style={{ color: theme.textPrimary }}>
+                                          Logged to health tracker
+                                        </Text>
+                                      </View>
+                                      <Text className="text-[11px] font-medium" style={{ color: theme.textSecondary }}>Today</Text>
+                                    </View>
+
+                                    {symptomsList.length > 0 && (
+                                      <View className="flex-row flex-wrap gap-1.5 mt-1.5">
+                                        {symptomsList.map((symp, sIdx) => (
+                                          <View key={sIdx} className="rounded-lg px-2.5 py-1 border" style={{ backgroundColor: theme.subtleSurface, borderColor: theme.cardBorder }}>
+                                            <Text className="text-[11px] font-medium capitalize" style={{ color: theme.textPrimary }}>{symp}</Text>
+                                          </View>
+                                        ))}
+                                        {flow && flow !== 'None' && (
+                                          <View className="rounded-lg px-2.5 py-1 border" style={{ backgroundColor: theme.subtleSurface, borderColor: theme.cardBorder }}>
+                                            <Text className="text-[11px] font-semibold" style={{ color: '#DC2626' }}>{flow} flow</Text>
+                                          </View>
+                                        )}
+                                      </View>
+                                    )}
+
+                                    {action.args?.notes ? (
+                                      <Text className="text-xs mt-2" style={{ color: theme.textSecondary }} numberOfLines={2}>
+                                        “{action.args.notes}”
+                                      </Text>
+                                    ) : null}
+
+                                    <TouchableOpacity
+                                      activeOpacity={0.75}
+                                      className="mt-2.5 pt-2.5 flex-row items-center justify-between"
+                                      style={{ borderTopWidth: 1, borderTopColor: theme.cardBorder }}
+                                      onPress={() => navigation?.navigate('CycleTracking')}
+                                    >
+                                      <Text className="text-xs font-semibold" style={{ color: theme.textPrimary }}>View cycle calendar</Text>
+                                      <Ionicons name="chevron-forward" size={14} color={theme.textSecondary} />
+                                    </TouchableOpacity>
+                                  </View>
+                                );
                             }
 
                             if (action.tool === 'find_available_doctors') {
@@ -717,41 +769,44 @@ export default function AIAssistantScreen({ navigation, route, healthContext = {
                               return (
                                 <View
                                   key={action.id || `act_${actIdx}`}
-                                  className="bg-white border border-teal-200 rounded-2xl p-3 w-full shadow-xs"
+                                  className="rounded-2xl p-3.5 w-full border"
+                                  style={{ backgroundColor: theme.card, borderColor: theme.cardBorder }}
                                 >
-                                  <View className="flex-row items-center justify-between mb-2 pb-1.5 border-b border-gray-100">
+                                  <View className="flex-row items-center justify-between mb-2 pb-2" style={{ borderBottomWidth: 1, borderBottomColor: theme.cardBorder }}>
                                     <View className="flex-row items-center gap-1.5">
-                                      <Ionicons name="medical" size={15} color="#0F766E" />
-                                      <Text className="text-xs font-bold text-teal-950">Verified Specialists</Text>
+                                      <Ionicons name="medical-outline" size={15} color={theme.textPrimary} />
+                                      <Text className="text-xs font-bold" style={{ color: theme.textPrimary }}>Verified specialists</Text>
                                     </View>
-                                    <Text className="text-[10px] font-semibold text-teal-700">Telemedicine</Text>
+                                    <Text className="text-[11px] font-medium" style={{ color: theme.textSecondary }}>Telemedicine</Text>
                                   </View>
 
                                   {doctors.length === 0 ? (
-                                    <Text className="text-xs text-gray-500 py-1">No specialists found matching criteria.</Text>
+                                    <Text className="text-xs py-1" style={{ color: theme.textSecondary }}>No specialists found matching criteria.</Text>
                                   ) : (
                                     doctors.slice(0, 3).map((doc, docIdx) => (
                                       <View
                                         key={doc.doctorId || `doc_${docIdx}`}
-                                        className="bg-teal-50/50 border border-teal-100 rounded-xl p-2.5 mb-2 last:mb-0"
+                                        className="rounded-xl p-3 mb-2 last:mb-0 border"
+                                        style={{ backgroundColor: theme.subtleSurface, borderColor: theme.cardBorder }}
                                       >
                                         <View className="flex-row items-center justify-between">
                                           <View className="flex-1 pr-2">
-                                            <Text className="text-xs font-bold text-gray-900">{doc.name}</Text>
-                                            <Text className="text-[11px] font-semibold text-teal-800">{doc.specialty}</Text>
-                                            <Text className="text-[10px] text-gray-500 mt-0.5" numberOfLines={1}>
+                                            <Text className="text-xs font-bold" style={{ color: theme.textPrimary }}>{doc.name}</Text>
+                                            <Text className="text-[11px] font-medium mt-0.5" style={{ color: theme.textSecondary }}>{doc.specialty}</Text>
+                                            <Text className="text-[11px] mt-0.5" style={{ color: theme.textSecondary }} numberOfLines={1}>
                                               {doc.hospital || 'Accredited Hospital'} • ★ {doc.rating || '4.9'}
                                             </Text>
-                                            <Text className="text-[11px] font-bold text-gray-800 mt-1">
+                                            <Text className="text-xs font-semibold mt-1" style={{ color: theme.textPrimary }}>
                                               ₦{Number(doc.feeNgn || 15000).toLocaleString()}
                                             </Text>
                                           </View>
                                           <TouchableOpacity
                                             activeOpacity={0.8}
-                                            className="bg-primary px-3 py-2 rounded-xl shadow-xs"
+                                            className="px-3.5 py-2 rounded-full"
+                                            style={{ backgroundColor: '#DC2626' }}
                                             onPress={() => navigation?.navigate('Telemed', { selectedDoctorId: doc.doctorId })}
                                           >
-                                            <Text className="text-xs font-bold text-white">Consult</Text>
+                                            <Text className="text-xs font-semibold text-white">Consult</Text>
                                           </TouchableOpacity>
                                         </View>
                                       </View>
@@ -779,22 +834,21 @@ export default function AIAssistantScreen({ navigation, route, healthContext = {
                               return (
                                 <View
                                   key={action.id || `act_${actIdx}`}
-                                  className="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 w-full shadow-2xs"
+                                  className="rounded-2xl p-3.5 w-full border"
+                                  style={{ backgroundColor: theme.card, borderColor: theme.cardBorder }}
                                 >
                                   <View className="flex-row items-center justify-between mb-1">
-                                    <View className="flex-row items-center gap-1.5">
-                                      <View className="w-5 h-5 rounded-full bg-indigo-600 items-center justify-center">
-                                        <Ionicons name="notifications" size={12} color="#FFFFFF" />
-                                      </View>
-                                      <Text className="text-xs font-bold text-indigo-950">Reminder Scheduled</Text>
+                                    <View className="flex-row items-center gap-2">
+                                      <Ionicons name="notifications-outline" size={16} color={theme.textPrimary} />
+                                      <Text className="text-xs font-bold" style={{ color: theme.textPrimary }}>Reminder scheduled</Text>
                                     </View>
-                                    <Text className="text-[10px] font-bold text-indigo-600 uppercase">{action.args?.type || 'Medication'}</Text>
+                                    <Text className="text-[11px] font-medium capitalize" style={{ color: theme.textSecondary }}>{action.args?.type || 'Medication'}</Text>
                                   </View>
-                                  <Text className="text-xs font-medium text-indigo-900 mt-1">
-                                    "{action.args?.message || 'Check-in reminder'}"
+                                  <Text className="text-xs font-medium mt-1" style={{ color: theme.textPrimary }}>
+                                    “{action.args?.message || 'Check-in reminder'}”
                                   </Text>
-                                  <Text className="text-[11px] font-semibold text-indigo-700 mt-1">
-                                    Trigger: {formattedTime}
+                                  <Text className="text-[11px] mt-1" style={{ color: theme.textSecondary }}>
+                                    {formattedTime}
                                   </Text>
                                 </View>
                               );
@@ -804,11 +858,12 @@ export default function AIAssistantScreen({ navigation, route, healthContext = {
                               return (
                                 <View
                                   key={action.id || `act_${actIdx}`}
-                                  className="bg-slate-100 border border-slate-200 rounded-xl p-2.5 w-full flex-row items-center justify-between"
+                                  className="rounded-xl p-3 w-full flex-row items-center justify-between border"
+                                  style={{ backgroundColor: theme.subtleSurface, borderColor: theme.cardBorder }}
                                 >
-                                  <View className="flex-row items-center gap-1.5">
-                                    <Ionicons name="analytics-outline" size={15} color="#475569" />
-                                    <Text className="text-xs font-medium text-slate-800">
+                                  <View className="flex-row items-center gap-2">
+                                    <Ionicons name="analytics-outline" size={15} color={theme.textSecondary} />
+                                    <Text className="text-xs font-medium" style={{ color: theme.textPrimary }}>
                                       Retrieved {action.result?.totalLogs || 0} cycle records ({action.args?.days || 60} days)
                                     </Text>
                                   </View>
@@ -821,20 +876,21 @@ export default function AIAssistantScreen({ navigation, route, healthContext = {
                               return (
                                 <View
                                   key={action.id || `act_${actIdx}`}
-                                  className={`rounded-2xl p-3 w-full border ${isSuccess ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}
+                                  className="rounded-2xl p-3.5 w-full border"
+                                  style={{ backgroundColor: theme.card, borderColor: theme.cardBorder }}
                                 >
                                   <View className="flex-row items-center gap-1.5 mb-1">
                                     <Ionicons
                                       name={isSuccess ? 'checkmark-circle' : 'alert-circle'}
                                       size={16}
-                                      color={isSuccess ? '#059669' : '#D97706'}
+                                      color={isSuccess ? '#16A34A' : '#D97706'}
                                     />
-                                    <Text className={`text-xs font-bold ${isSuccess ? 'text-emerald-900' : 'text-amber-900'}`}>
-                                      {isSuccess ? 'Consultation Confirmed' : 'Consultation Needs Confirmation'}
+                                    <Text className="text-xs font-bold" style={{ color: theme.textPrimary }}>
+                                      {isSuccess ? 'Consultation confirmed' : 'Consultation needs confirmation'}
                                     </Text>
                                   </View>
-                                  <Text className={`text-xs leading-relaxed ${isSuccess ? 'text-emerald-800' : 'text-amber-800'}`}>
-                                    {action.result?.message || (isSuccess ? 'Your appointment has been booked!' : 'Please confirm your appointment.')}
+                                  <Text className="text-xs leading-5" style={{ color: theme.textSecondary }}>
+                                    {action.result?.message || (isSuccess ? 'Your appointment has been booked.' : 'Please confirm your appointment.')}
                                   </Text>
                                 </View>
                               );
@@ -845,40 +901,39 @@ export default function AIAssistantScreen({ navigation, route, healthContext = {
                         </View>
                       )}
 
-                      {/* Clinical Triage Alert Banner */}
                       {(item.triage?.suggestTelemedicine || item.triage?.emergencyCare) && (
-                        <View className="mt-2.5 bg-red-50 border border-red-200 rounded-2xl p-3.5 w-full">
+                        <View className="mt-2.5 rounded-2xl p-3.5 w-full border" style={{ backgroundColor: theme.card, borderColor: '#DC2626' }}>
                           <View className="flex-row items-center gap-1.5 mb-1">
                             <Ionicons name="warning-outline" size={16} color="#DC2626" />
-                            <Text className="text-xs font-bold text-red-900">
-                              {item.triage.emergencyCare ? '🚨 URGENT MEDICAL EMERGENCY' : 'Clinical Advisory'}
+                            <Text className="text-xs font-bold" style={{ color: theme.textPrimary }}>
+                              {item.triage.emergencyCare ? 'Urgent medical attention' : 'Clinical advisory'}
                             </Text>
                           </View>
-                          <Text className="text-xs text-red-700 leading-relaxed font-medium">
+                          <Text className="text-xs leading-5 font-medium" style={{ color: theme.textSecondary }}>
                             {item.triage.warningNote ||
                               (item.triage.emergencyCare
                                 ? 'Please go immediately to the nearest hospital emergency room or call emergency services (112).'
                                 : 'Your symptoms indicate noticeable discomfort. Please consider consulting an OB-GYN specialist.')}
                           </Text>
                           {item.triage.emergencyCare ? (
-                            <View className="mt-2.5 flex-row items-center justify-center gap-1.5 bg-red-600 py-2.5 rounded-xl shadow-xs">
-                              <Ionicons name="call" size={16} color="#FFFFFF" />
-                              <Text className="text-xs font-bold text-white">Call Emergency Services (112)</Text>
+                            <View className="mt-2.5 flex-row items-center justify-center gap-1.5 bg-red-600 py-2.5 rounded-full">
+                              <Ionicons name="call-outline" size={15} color="#FFFFFF" />
+                              <Text className="text-xs font-semibold text-white">Call emergency services (112)</Text>
                             </View>
                           ) : (
                             <TouchableOpacity
                               activeOpacity={0.85}
-                              className="mt-2.5 flex-row items-center justify-center gap-1.5 bg-primary py-2.5 rounded-xl shadow-xs"
+                              className="mt-2.5 flex-row items-center justify-center gap-1.5 py-2.5 rounded-full"
+                              style={{ backgroundColor: '#DC2626' }}
                               onPress={() => navigation?.navigate('Telemed')}
                             >
-                              <Ionicons name="videocam" size={16} color="#FFFFFF" />
-                              <Text className="text-xs font-bold text-white">Consult Doctor on Telemedicine</Text>
+                              <Ionicons name="videocam-outline" size={15} color="#FFFFFF" />
+                              <Text className="text-xs font-semibold text-white">Consult a doctor</Text>
                             </TouchableOpacity>
                           )}
                         </View>
                       )}
 
-                      {/* Quick Follow-up Chips */}
                       {item.suggestedQuickReplies &&
                         item.suggestedQuickReplies.length > 0 &&
                         isLatestAssistant &&
@@ -888,10 +943,11 @@ export default function AIAssistantScreen({ navigation, route, healthContext = {
                               <TouchableOpacity
                                 key={idx}
                                 activeOpacity={0.7}
-                                className="bg-white border border-gray-200 rounded-full px-3 py-1.5 shadow-2xs"
+                                className="rounded-full px-3.5 py-1.5 border"
+                                style={{ backgroundColor: theme.subtleSurface, borderColor: theme.cardBorder }}
                                 onPress={() => handleSendMessage(qr)}
                               >
-                                <Text className="text-xs font-semibold text-gray-700">{qr}</Text>
+                                <Text className="text-xs font-medium" style={{ color: theme.textPrimary }}>{qr}</Text>
                               </TouchableOpacity>
                             ))}
                           </View>

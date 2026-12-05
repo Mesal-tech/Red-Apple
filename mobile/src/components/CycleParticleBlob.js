@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { GLView } from 'expo-gl';
 import * as THREE from 'three';
+import { createThreeRenderer } from '../utils/createThreeRenderer';
 import { View } from 'react-native';
 
 const PARTICLE_COUNT = 300;
@@ -127,7 +128,7 @@ export default function CycleParticleBlob({ color }) {
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(45, width / height, 1, 1000);
       camera.position.z = 118;
-      renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
+      renderer = createThreeRenderer({ canvas, gl, alpha: true, antialias: true });
       renderer.setSize(width, height, false);
       renderer.setClearColor(0x000000, 0);
 

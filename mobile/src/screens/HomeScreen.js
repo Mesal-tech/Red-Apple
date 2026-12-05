@@ -17,38 +17,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
 import { useTheme } from '../context/ThemeContext';
 import { getDailyCheckInDatesSafe, getHealthProfileSafe } from '../utils/storage';
 import cycleService, { computeLocalFertilityPrediction } from '../services/cycleService';
 import streakService from '../services/streakService';
-import AppBottomSheet from '../components/AppBottomSheet';
 import StreakModal from '../components/StreakModal';
-import notificationService from '../services/notificationService';
 import aiService from '../services/aiService';
 import DailyCheckInFlow from '../components/DailyCheckInFlow';
-import CycleParticleBlob from '../components/CycleParticleBlob';
 import CycleHistoryTrends from '../components/CycleHistoryTrends';
-
-
-function NotificationEmptyIllustration({ theme, isDarkMode }) {
-  return (
-    <View style={{ width: 176, height: 142, alignItems: 'center', justifyContent: 'center', marginBottom: 18 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={{ position: 'absolute', width: 128, height: 128, borderRadius: 64, backgroundColor: isDarkMode ? '#271B21' : '#FFF0F1', top: 5 }} />
-      <View style={{ position: 'absolute', width: 110, height: 78, borderRadius: 18, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, left: 20, top: 34, padding: 12, justifyContent: 'flex-end' }}>
-        <View style={{ width: 56, height: 5, borderRadius: 4, backgroundColor: isDarkMode ? '#444444' : '#E4E7EC', marginBottom: 7 }} />
-        <View style={{ width: 78, height: 5, borderRadius: 4, backgroundColor: isDarkMode ? '#383838' : '#EEF0F3' }} />
-      </View>
-      <View style={{ width: 58, height: 58, borderRadius: 20, backgroundColor: isDarkMode ? '#3B2024' : '#FFE2E3', borderWidth: 4, borderColor: theme.modalBg, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }], marginTop: 4 }}>
-        <Ionicons name="notifications-outline" size={29} color={colors.primary} />
-      </View>
-      <View style={{ position: 'absolute', right: 12, top: 18, width: 30, height: 30, borderRadius: 15, backgroundColor: isDarkMode ? '#202020' : '#FFFFFF', borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="checkmark" size={16} color={colors.primary} />
-      </View>
-      <View style={{ position: 'absolute', left: 17, bottom: 20, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary }} />
-    </View>
-  );
-}
 
 function SummarySkeleton({ theme, isDarkMode, style }) {
   const opacity = useRef(new Animated.Value(0.42)).current;
@@ -61,6 +37,66 @@ function SummarySkeleton({ theme, isDarkMode, style }) {
     return () => pulse.stop();
   }, [opacity]);
   return <Animated.View style={[{ height: 10, borderRadius: 6, backgroundColor: isDarkMode ? '#555555' : '#D9DDE2', opacity }, style]} />;
+}
+
+function OvulationCountdownValue({ value, theme, isDarkMode }) {
+  const reveal = useRef(new Animated.Value(value ? 1 : 0)).current;
+  const [showSkeleton, setShowSkeleton] = useState(!value);
+
+  useEffect(() => {
+    if (value) {
+      Animated.timing(reveal, {
+        toValue: 1,
+        duration: 240,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) setShowSkeleton(false);
+      });
+    } else {
+      setShowSkeleton(true);
+      reveal.setValue(0);
+    }
+  }, [value, reveal]);
+
+  return (
+    <View style={{ width: '100%', height: 52, marginTop: 3, alignItems: 'center', justifyContent: 'center' }}>
+      {showSkeleton && (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: 0,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: reveal.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+          }}
+        >
+          <SummarySkeleton
+            theme={theme}
+            isDarkMode={isDarkMode}
+            style={{ width: 156, height: 42, borderRadius: 12 }}
+          />
+        </Animated.View>
+      )}
+      {value ? (
+        <Animated.Text
+          style={{
+            color: theme.textPrimary,
+            fontSize: 42,
+            lineHeight: 52,
+            fontWeight: '800',
+            textAlign: 'center',
+            opacity: reveal,
+          }}
+        >
+          {value}
+        </Animated.Text>
+      ) : null}
+    </View>
+  );
 }
 
 function DoctorRedSummaryPost({ summary, status, theme, isDarkMode, onTalk, onRetry }) {
@@ -134,15 +170,14 @@ function DoctorRedSummaryPost({ summary, status, theme, isDarkMode, onTalk, onRe
 
 /**
  * Top Header matching the aesthetic reference:
- * Circular profile avatar, user name & age, streak badge and Bell button with unread count.
+ * Streak badge, cycle calendar button, and profile avatar.
  */
 function AestheticTopHeader({
   onOpenProfile,
-  onOpenNotifications,
   onOpenCalendar,
   onOpenStreak,
   streakCount = 1,
-  unreadNotificationsCount = 0,
+  avatarUrl = null,
 }) {
   const { isDarkMode, theme } = useTheme();
 
@@ -162,12 +197,12 @@ function AestheticTopHeader({
         <TouchableOpacity onPress={onOpenCalendar} accessibilityRole="button" accessibilityLabel="Open cycle calendar" style={{ width: 34, height: 40, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="calendar-outline" size={19} color={theme.textPrimary} />
         </TouchableOpacity>
-        <TouchableOpacity onPress={onOpenNotifications} accessibilityRole="button" accessibilityLabel={`Notifications${unreadNotificationsCount ? `, ${unreadNotificationsCount} unread` : ''}`} style={{ width: 34, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="notifications-outline" size={19} color={theme.textPrimary} />
-          {unreadNotificationsCount > 0 && <View style={{ position: 'absolute', top: 5, right: 5, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.primary }} />}
-        </TouchableOpacity>
-        <TouchableOpacity onPress={onOpenProfile} accessibilityRole="button" accessibilityLabel="Open profile" style={{ width: 42, height: 42, borderRadius: 22, backgroundColor: isDarkMode ? '#F2F2F2' : '#111111', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="person" size={20} color={isDarkMode ? '#111111' : '#FFFFFF'} />
+        <TouchableOpacity onPress={onOpenProfile} accessibilityRole="button" accessibilityLabel="Open profile" style={{ width: 38, height: 38, borderRadius: 22, backgroundColor: isDarkMode ? '#F2F2F2' : '#111111', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          {avatarUrl ? (
+            <Image source={{ uri: avatarUrl }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          ) : (
+            <Ionicons name="person" size={20} color={isDarkMode ? '#111111' : '#FFFFFF'} />
+          )}
         </TouchableOpacity>
       </View>
     </View>
@@ -180,17 +215,11 @@ export default function HomeScreen({
   const { user } = useAuth();
   const { isDarkMode, theme } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
-  let showToastSuccess = null;
-  try {
-    const toast = useToast();
-    showToastSuccess = toast?.showSuccess;
-  } catch (e) { }
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showDailyCheckIn, setShowDailyCheckIn] = useState(false);
   const [hasCheckedInToday, setHasCheckedInToday] = useState(false);
   const [isDailyCheckInStatusLoading, setIsDailyCheckInStatusLoading] = useState(true);
-  const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [showStreakModal, setShowStreakModal] = useState(false);
   const [cycleSnapshot, setCycleSnapshot] = useState(null);
   const [aiHealthSummary, setAiHealthSummary] = useState('');
@@ -198,6 +227,8 @@ export default function HomeScreen({
   const [aiHealthSummaryRetry, setAiHealthSummaryRetry] = useState(0);
   const requestedHealthSummaryKey = useRef('');
   const refreshCycleSnapshotRef = useRef(null);
+  const hasLoadedCycleRef = useRef(false);
+  const lastCycleFetchAtRef = useRef(0);
   const [selectedCycleDate, setSelectedCycleDate] = useState(() => new Date());
   const [isCycleLoading, setIsCycleLoading] = useState(true);
   const showCycleLoadingState = isCycleLoading;
@@ -209,16 +240,17 @@ export default function HomeScreen({
       setSelectedCycleDate((current) => new Date(current.getFullYear(), current.getMonth(), current.getDate() + dayOffset));
     },
   })).current;
-  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
-  const [notificationsList, setNotificationsList] = useState([]);
 
   // Streak state
   const [streakCount, setStreakCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    const loadCycleSnapshot = async () => {
-      if (!cancelled) setIsCycleLoading(true);
+    const loadCycleSnapshot = async ({ showLoader = !hasLoadedCycleRef.current, force = false } = {}) => {
+      if (!force && hasLoadedCycleRef.current && Date.now() - lastCycleFetchAtRef.current < 60000) {
+        return;
+      }
+      if (!cancelled && showLoader) setIsCycleLoading(true);
       try {
         const [storedProfile, history, dailyCheckInDates] = await Promise.all([
           getHealthProfileSafe(),
@@ -242,6 +274,8 @@ export default function HomeScreen({
         };
         const profile = cycleService.getPersonalizedCycleProfile(history?.logs || [], fallbackProfile);
         if (!profile?.lastPeriodDate) {
+          hasLoadedCycleRef.current = true;
+          lastCycleFetchAtRef.current = Date.now();
           if (!cancelled) {
             setCycleSnapshot(null);
             setIsCycleLoading(false);
@@ -267,6 +301,8 @@ export default function HomeScreen({
           .map((entry) => String(entry.date || entry.startDate || '').slice(0, 10))
           .filter(Boolean);
         if (!cancelled) {
+          hasLoadedCycleRef.current = true;
+          lastCycleFetchAtRef.current = Date.now();
           setCycleSnapshot({
             ...prediction,
             periodDateKeys,
@@ -286,8 +322,10 @@ export default function HomeScreen({
       }
     };
     refreshCycleSnapshotRef.current = loadCycleSnapshot;
-    loadCycleSnapshot();
-    const unsubscribe = navigation?.addListener?.('focus', loadCycleSnapshot);
+    loadCycleSnapshot({ showLoader: true, force: true });
+    const unsubscribe = navigation?.addListener?.('focus', () => {
+      loadCycleSnapshot({ showLoader: !hasLoadedCycleRef.current, force: false });
+    });
     return () => {
       cancelled = true;
       if (typeof unsubscribe === 'function') unsubscribe();
@@ -376,43 +414,10 @@ export default function HomeScreen({
     }
   }, [isRefreshing]);
 
-  const reloadNotifications = async () => {
-    try {
-      if (typeof notificationService?.getInAppNotifications === 'function') {
-        const items = await notificationService.getInAppNotifications();
-        if (Array.isArray(items)) {
-          setNotificationsList(items);
-          const unread = items.filter((n) => !n.isRead).length;
-          setUnreadNotificationsCount(unread);
-        }
-      }
-    } catch (e) {
-      console.warn('[HomeScreen] Reload notifications error:', e);
-    }
-  };
-
-  useEffect(() => {
-    reloadNotifications();
-    let unsub;
-    if (typeof notificationService?.subscribe === 'function') {
-      unsub = notificationService.subscribe((items) => {
-        if (Array.isArray(items)) {
-          setNotificationsList(items);
-          setUnreadNotificationsCount(items.filter((n) => !n.isRead).length);
-        } else {
-          reloadNotifications();
-        }
-      });
-    }
-    return () => {
-      if (typeof unsub === 'function') unsub();
-    };
-  }, []);
-
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      await reloadNotifications();
+      await refreshCycleSnapshotRef.current?.({ showLoader: false, force: true });
     } catch (e) {
       console.warn('Error refreshing HomeScreen:', e);
     } finally {
@@ -461,110 +466,117 @@ export default function HomeScreen({
     >
       <StatusBar barStyle={theme.statusBar} backgroundColor="transparent" translucent={true} />
 
-      {/* Top Header */}
       <AestheticTopHeader
         onOpenProfile={() => navigation?.navigate('Profile')}
-        onOpenNotifications={() => setShowNotificationsModal(true)}
         onOpenCalendar={() => navigation?.navigate('CycleCalendar')}
         onOpenStreak={() => setShowStreakModal(true)}
         streakCount={streakCount}
-        unreadNotificationsCount={unreadNotificationsCount}
+        avatarUrl={user?.avatar_url || user?.health_profile?.avatarUrl || user?.photo_url || user?.profile_image_url || user?.profile_picture_url || user?.profile_picture || null}
       />
 
       <ScrollView
-          className="flex-1 px-5"
-          contentContainerStyle={{ width: '100%', alignItems: 'stretch', paddingBottom: 110 }}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefreshing}
-              onRefresh={handleRefresh}
-              tintColor={theme.textPrimary}
-              colors={[theme.textPrimary]}
-              progressBackgroundColor={theme.card}
-            />
-          }
-        >
-          <View {...cycleSwipeResponder.panHandlers} accessibilityHint="Swipe left or right to change the selected cycle date" style={{ width: '100%', maxWidth: 700, alignSelf: 'center', marginTop: 14, marginBottom: 24 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, marginTop: 2 }}>
-              {weekDates.map(({ date, dateKey, isToday, isSelected }) => {
-                const hasPeriodLog = cycleSnapshot?.periodDateKeys?.includes(dateKey);
-                return (
-                  <View key={dateKey} style={{ minWidth: 36, alignItems: 'center', gap: 5 }}>
-                    <Text style={{ color: isSelected ? theme.textPrimary : theme.textMuted, fontSize: 10, fontWeight: isSelected ? '800' : '500', letterSpacing: 0.3 }}>
-                      {isToday ? 'TODAY' : date.toLocaleDateString('en', { weekday: 'short' }).slice(0, 1).toUpperCase()}
-                    </Text>
-                    <TouchableOpacity onPress={() => setSelectedCycleDate(date)} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={`${isToday ? 'Today, ' : ''}${date.toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' })}`} accessibilityState={{ selected: isSelected }} style={{ width: 36, height: 36, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: isSelected ? theme.textPrimary : 'transparent' }}>
-                      <Text style={{ color: isSelected ? theme.background : theme.textPrimary, fontSize: 14, fontWeight: isSelected ? '800' : '500' }}>{date.getDate()}</Text>
-                    </TouchableOpacity>
-                    {hasPeriodLog ? <Ionicons name="water" size={10} color={colors.primary} /> : <View style={{ height: 10 }} />}
-                  </View>
-                );
-              })}
-            </View>
-
-            <View style={{ alignItems: 'center', marginTop: 34, paddingHorizontal: 12 }}>
-              <Text style={{ color: theme.textPrimary, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>
-                {showCycleLoadingState ? 'Cycle forecast' : selectedCycleSnapshot ? ovulationTitle : 'Your cycle'}
-              </Text>
-              {showCycleLoadingState ? (
-                <View style={{ marginTop: 3 }}><CycleParticleBlob color={isDarkMode ? '#E5E5E5' : colors.primary} /></View>
-              ) : selectedCycleSnapshot ? (
-                <Text style={{ color: theme.textPrimary, fontSize: 42, lineHeight: 52, fontWeight: '800', textAlign: 'center', marginTop: 3 }}>
-                  {ovulationCountdown || '—'}
-                </Text>
-              ) : (
-                <Text style={{ color: theme.textPrimary, fontSize: 28, lineHeight: 36, fontWeight: '800', textAlign: 'center', marginTop: 3 }}>Add your details</Text>
-              )}
-              {!showCycleLoadingState && selectedCycleSnapshot ? (
-                <>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 25, gap: 5 }}>
-                    <Text style={{ color: theme.textPrimary, fontSize: 15, textAlign: 'center' }}>{chanceLabel}</Text>
-                    <Ionicons name="information-circle-outline" size={17} color={theme.textMuted} />
-                  </View>
-                  <Text style={{ color: theme.textSecondary, fontSize: 12, textAlign: 'center', marginTop: 8 }}>
-                    Cycle day {selectedCycleSnapshot.currentCycleDay || '—'} · {(selectedCycleSnapshot.currentPhase || 'cycle').replace(/^./, (letter) => letter.toUpperCase())}
+        className="flex-1 px-5"
+        contentContainerStyle={{ width: '100%', alignItems: 'stretch', paddingBottom: 110 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            tintColor={theme.textPrimary}
+            colors={[theme.textPrimary]}
+            progressBackgroundColor={theme.card}
+          />
+        }
+      >
+        <View {...cycleSwipeResponder.panHandlers} accessibilityHint="Swipe left or right to change the selected cycle date" style={{ width: '100%', maxWidth: 700, alignSelf: 'center', marginTop: 14, marginBottom: 24 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, marginTop: 2 }}>
+            {weekDates.map(({ date, dateKey, isToday, isSelected }) => {
+              const hasPeriodLog = cycleSnapshot?.periodDateKeys?.includes(dateKey);
+              return (
+                <View key={dateKey} style={{ minWidth: 36, alignItems: 'center', gap: 5 }}>
+                  <Text style={{ color: isSelected ? theme.textPrimary : theme.textMuted, fontSize: 10, fontWeight: isSelected ? '800' : '500', letterSpacing: 0.3 }}>
+                    {isToday ? 'TODAY' : date.toLocaleDateString('en', { weekday: 'short' }).slice(0, 1).toUpperCase()}
                   </Text>
-                </>
-              ) : (
-                <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 12 }}>
-                  {showCycleLoadingState ? 'Loading your cycle details…' : 'Log your last period to see a personalized estimate.'}
-                </Text>
-              )}
-            </View>
-
-            <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 30 }}>
-              {[
-                { label: 'Log period', icon: 'water-outline', onPress: () => navigation?.navigate('CycleCalendar'), brand: true },
-                { label: 'Symptoms', icon: 'add', onPress: () => navigation?.navigate('CycleCalendar') },
-                { label: 'Details', icon: 'person-outline', onPress: () => navigation?.navigate('Profile') },
-              ].map((action) => (
-                <TouchableOpacity key={action.label} onPress={action.onPress} accessibilityRole="button" accessibilityLabel={action.label} style={{ alignItems: 'center', minWidth: 84 }}>
-                  <View style={{ width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: action.brand ? colors.primary : theme.card, borderWidth: action.brand ? 0 : 1, borderColor: theme.cardBorder }}>
-                    <Ionicons name={action.icon} size={24} color={action.brand ? '#FFFFFF' : theme.textPrimary} />
-                  </View>
-                  <Text style={{ color: theme.textPrimary, fontSize: 13, marginTop: 8 }}>{action.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+                  <TouchableOpacity onPress={() => setSelectedCycleDate(date)} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={`${isToday ? 'Today, ' : ''}${date.toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' })}`} accessibilityState={{ selected: isSelected }} style={{ width: 36, height: 36, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: isSelected ? theme.textPrimary : 'transparent' }}>
+                    <Text style={{ color: isSelected ? theme.background : theme.textPrimary, fontSize: 14, fontWeight: isSelected ? '800' : '500' }}>{date.getDate()}</Text>
+                  </TouchableOpacity>
+                  {hasPeriodLog ? <Ionicons name="water" size={10} color={colors.primary} /> : <View style={{ height: 10 }} />}
+                </View>
+              );
+            })}
           </View>
-          {(isCycleLoading || cycleSnapshot) && (
-            <DoctorRedSummaryPost
-              summary={aiHealthSummary}
-              status={isCycleLoading ? 'loading' : aiHealthSummaryStatus}
-              theme={theme}
-              isDarkMode={isDarkMode}
-              onRetry={() => {
-                requestedHealthSummaryKey.current = '';
-                setAiHealthSummaryRetry((value) => value + 1);
-              }}
-              onTalk={() => navigation?.navigate('AICompanion', {
-                startVoice: true,
-                timestamp: Date.now(),
-              })}
-            />
-          )}
-          {!hasCheckedInToday && !isDailyCheckInStatusLoading && <>
+
+          <View style={{ alignItems: 'center', marginTop: 34, paddingHorizontal: 12 }}>
+            <Text style={{ color: theme.textPrimary, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>
+              {showCycleLoadingState ? 'Cycle forecast' : selectedCycleSnapshot ? ovulationTitle : 'Your cycle'}
+            </Text>
+            {showCycleLoadingState || selectedCycleSnapshot ? (
+              <OvulationCountdownValue
+                value={showCycleLoadingState ? null : ovulationCountdown}
+                theme={theme}
+                isDarkMode={isDarkMode}
+              />
+            ) : (
+              <Text style={{ color: theme.textPrimary, fontSize: 28, lineHeight: 36, fontWeight: '800', textAlign: 'center', marginTop: 3 }}>Add your details</Text>
+            )}
+            {showCycleLoadingState ? (
+              <>
+                <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 25, height: 20 }}>
+                  <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: 200, height: 14, borderRadius: 7 }} />
+                </View>
+                <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 8, height: 16 }}>
+                  <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: 132, height: 11, borderRadius: 6 }} />
+                </View>
+              </>
+            ) : selectedCycleSnapshot ? (
+              <>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 25, height: 20, gap: 5 }}>
+                  <Text style={{ color: theme.textPrimary, fontSize: 15, lineHeight: 20, textAlign: 'center' }}>{chanceLabel}</Text>
+                  <Ionicons name="information-circle-outline" size={17} color={theme.textMuted} />
+                </View>
+                <Text style={{ color: theme.textSecondary, fontSize: 12, lineHeight: 16, height: 16, textAlign: 'center', marginTop: 8 }}>
+                  Cycle day {selectedCycleSnapshot.currentCycleDay || '—'} · {(selectedCycleSnapshot.currentPhase || 'cycle').replace(/^./, (letter) => letter.toUpperCase())}
+                </Text>
+              </>
+            ) : (
+              <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 12 }}>
+                Log your last period to see a personalized estimate.
+              </Text>
+            )}
+          </View>
+
+          <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 30 }}>
+            {[
+              { label: 'Log period', icon: 'water-outline', onPress: () => navigation?.navigate('CycleCalendar'), brand: true },
+              { label: 'Symptoms', icon: 'add', onPress: () => navigation?.navigate('CycleCalendar') },
+              { label: 'Details', icon: 'person-outline', onPress: () => navigation?.navigate('Profile') },
+            ].map((action) => (
+              <TouchableOpacity key={action.label} onPress={action.onPress} accessibilityRole="button" accessibilityLabel={action.label} style={{ alignItems: 'center', minWidth: 84 }}>
+                <View style={{ width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: action.brand ? colors.primary : theme.card, borderWidth: action.brand ? 0 : 1, borderColor: theme.cardBorder }}>
+                  <Ionicons name={action.icon} size={24} color={action.brand ? '#FFFFFF' : theme.textPrimary} />
+                </View>
+                <Text style={{ color: theme.textPrimary, fontSize: 13, marginTop: 8 }}>{action.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+        {(isCycleLoading || cycleSnapshot) && (
+          <DoctorRedSummaryPost
+            summary={aiHealthSummary}
+            status={isCycleLoading ? 'loading' : aiHealthSummaryStatus}
+            theme={theme}
+            isDarkMode={isDarkMode}
+            onRetry={() => {
+              requestedHealthSummaryKey.current = '';
+              setAiHealthSummaryRetry((value) => value + 1);
+            }}
+            onTalk={() => navigation?.navigate('AICompanion', {
+              startVoice: true,
+              timestamp: Date.now(),
+            })}
+          />
+        )}
+        {!hasCheckedInToday && !isDailyCheckInStatusLoading && <>
           <View style={{ width: '100%', alignSelf: 'center', maxWidth: 700, minHeight: 430, alignItems: 'center', justifyContent: 'center', paddingVertical: 38, paddingHorizontal: 16, marginBottom: 12, backgroundColor: isDarkMode ? '#1B1B1B' : theme.card, borderRadius: 30, borderWidth: isDarkMode ? 0 : 1, borderColor: theme.cardBorder }}>
             <Image source={require('../../assets/daily_checkin_illustration.png')} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: Math.min(windowWidth * 0.48, 210), height: Math.min(windowWidth * 0.48, 210), marginBottom: 12 }} />
             <Text style={{ color: theme.textPrimary, fontSize: 29, lineHeight: 38, fontWeight: '400', textAlign: 'center', letterSpacing: -0.5 }}>{greeting}</Text>
@@ -572,203 +584,21 @@ export default function HomeScreen({
               <Text style={{ color: isDarkMode ? '#171717' : '#FFFFFF', fontSize: 15, fontWeight: '700' }}>Begin Your Check-In</Text>
             </TouchableOpacity>
           </View>
-          </>}
-          {(isCycleLoading || cycleSnapshot) && (
-            <CycleHistoryTrends
-              loading={isCycleLoading}
-              logs={cycleSnapshot?.cycleLogs || []}
-              lastPeriodDate={cycleSnapshot?.lastPeriodDate}
-              currentCycleDay={cycleSnapshot?.currentCycleDay}
-              cycleLength={cycleSnapshot?.cycleLength}
-              periodDuration={cycleSnapshot?.periodDuration}
-              theme={theme}
-              isDarkMode={isDarkMode}
-              onSeeAll={() => navigation?.navigate('CycleCalendar')}
-            />
-          )}
-        </ScrollView>
-
-      {/* Notifications Bottom Sheet */}
-      <AppBottomSheet
-        visible={showNotificationsModal}
-        animationType="slide"
-        statusBarTranslucent={true}
-        onClose={() => setShowNotificationsModal(false)}
-        onRequestClose={() => setShowNotificationsModal(false)}
-        scrollable={false}
-        noPadding={true}
-        cardStyle={{ paddingHorizontal: 0, backgroundColor: theme.modalBg }}
-        contentStyle={{ paddingHorizontal: 0, width: '100%', backgroundColor: theme.modalBg }}
-        height="86%"
-        maxHeight="86%"
-      >
-        <StatusBar barStyle={theme.statusBar} backgroundColor="transparent" translucent={true} />
-
-        {/* The app sheet provides its own close affordance. */}
-        <View style={{ width: '100%', height: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, backgroundColor: theme.modalBg }}>
-          <Text style={{ fontSize: 17, fontWeight: '800', color: theme.textPrimary }}>Notifications</Text>
-          {unreadNotificationsCount > 0 && (
-            <TouchableOpacity
-              activeOpacity={0.7}
-              style={{ position: 'absolute', right: 16, height: 36, justifyContent: 'center', paddingHorizontal: 8 }}
-              onPress={async () => {
-              setNotificationsList((prev) => prev.map((n) => ({ ...n, isRead: true })));
-              setUnreadNotificationsCount(0);
-              if (typeof notificationService?.markAllAsRead === 'function') {
-                void notificationService.markAllAsRead();
-              }
-              showToastSuccess && showToastSuccess('All marked as read');
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Mark all as read"
-            >
-              <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>Mark all read</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Seamless List (No All-Round Borders, Edge-to-Edge Full Width) */}
-        <ScrollView
-          style={{ width: '100%' }}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ width: '100%', paddingBottom: 24, flexGrow: 1 }}
-        >
-          {notificationsList.length === 0 ? (
-            <View style={{ flex: 1, minHeight: 420, width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 32, paddingHorizontal: 24 }}>
-              <NotificationEmptyIllustration theme={theme} isDarkMode={isDarkMode} />
-              <Text style={{ fontSize: 18, fontWeight: '800', color: theme.textPrimary, textAlign: 'center' }}>You’re all caught up</Text>
-              <Text style={{ maxWidth: 380, fontSize: 13, lineHeight: 20, color: theme.textSecondary, textAlign: 'center', marginTop: 7 }}>
-                When there’s an update about your cycle, care, or medication, you’ll find it here.
-              </Text>
-            </View>
-          ) : (
-            notificationsList.map((notif, idx) => {
-              const isConsultation =
-                notif.type === 'appointment' ||
-                notif.title?.toLowerCase().includes('consultation') ||
-                notif.title?.toLowerCase().includes('doctor');
-              const isPillOrMed =
-                notif.type === 'medication' ||
-                notif.title?.toLowerCase().includes('pill') ||
-                notif.title?.toLowerCase().includes('medication');
-              const isCycle =
-                notif.type === 'period_alert' ||
-                notif.type === 'fertile_window' ||
-                notif.title?.toLowerCase().includes('period') ||
-                notif.title?.toLowerCase().includes('cycle');
-
-              const iconName = isConsultation
-                ? 'videocam-outline'
-                : isPillOrMed
-                  ? 'medical-outline'
-                  : isCycle
-                    ? 'water-outline'
-                    : notif.icon || 'notifications-outline';
-
-              const iconBg = isConsultation
-                ? '#ECFDF5'
-                : isPillOrMed
-                  ? '#EEF2FF'
-                  : isCycle
-                    ? '#FFF1F2'
-                    : notif.iconBg || '#F8FAFC';
-
-              const iconColor = isConsultation
-                ? '#059669'
-                : isPillOrMed
-                  ? '#4F46E5'
-                  : isCycle
-                    ? '#E11D48'
-                    : notif.iconColor || '#64748B';
-
-              return (
-                <TouchableOpacity
-                  key={notif.id || idx}
-                  activeOpacity={0.75}
-                  style={{
-                    width: '100%',
-                    flexDirection: 'row',
-                    alignItems: 'flex-start',
-                    paddingHorizontal: 16,
-                    paddingVertical: 13,
-                    borderBottomWidth: 1,
-                    borderBottomColor: theme.divider,
-                    backgroundColor: notif.isRead ? theme.card : (isDarkMode ? '#333333' : '#FAFCFF'),
-                  }}
-                  onPress={async () => {
-                    if (!notif.isRead && typeof notificationService?.markAsRead === 'function') {
-                      setNotificationsList((prev) =>
-                        prev.map((n) => (n.id === notif.id ? { ...n, isRead: true } : n))
-                      );
-                      setUnreadNotificationsCount((prev) => Math.max(0, prev - 1));
-                      void notificationService.markAsRead(notif.id);
-                    }
-                  }}
-                >
-                  {/* Category Circular Icon Badge */}
-                  <View
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 18,
-                      backgroundColor: iconBg,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginRight: 12,
-                      marginTop: 2,
-                    }}
-                  >
-                    <Ionicons name={iconName} size={18} color={iconColor} />
-                  </View>
-
-                  {/* Notification Content */}
-                  <View style={{ flex: 1, paddingRight: 4 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
-                      <Text
-                        style={{
-                          fontSize: 14,
-                          fontWeight: '700',
-                          color: theme.textPrimary,
-                          flex: 1,
-                          marginRight: 8,
-                        }}
-                        numberOfLines={1}
-                      >
-                        {notif.title}
-                      </Text>
-                      {!notif.isRead && (
-                        <View
-                          style={{
-                            width: 7,
-                            height: 7,
-                            borderRadius: 3.5,
-                            backgroundColor: colors.primary,
-                          }}
-                        />
-                      )}
-                    </View>
-                    <Text
-                      style={{
-                        fontSize: 12.5,
-                        color: theme.textSecondary,
-                        lineHeight: 17,
-                        fontWeight: '400',
-                      }}
-                    >
-                      {notif.body}
-                    </Text>
-                    {!!notif.time && (
-                      <Text style={{ fontSize: 11, color: theme.textSecondary, marginTop: 5 }}>
-                        {notif.time}
-                      </Text>
-                    )}
-                  </View>
-                </TouchableOpacity>
-              );
-            })
-          )}
-        </ScrollView>
-      </AppBottomSheet>
+        </>}
+        {(isCycleLoading || cycleSnapshot) && (
+          <CycleHistoryTrends
+            loading={isCycleLoading}
+            logs={cycleSnapshot?.cycleLogs || []}
+            lastPeriodDate={cycleSnapshot?.lastPeriodDate}
+            currentCycleDay={cycleSnapshot?.currentCycleDay}
+            cycleLength={cycleSnapshot?.cycleLength}
+            periodDuration={cycleSnapshot?.periodDuration}
+            theme={theme}
+            isDarkMode={isDarkMode}
+            onSeeAll={() => navigation?.navigate('CycleCalendar')}
+          />
+        )}
+      </ScrollView>
 
       {/* Reusable Streak Breakdown & Education Modal */}
       <StreakModal
@@ -785,7 +615,7 @@ export default function HomeScreen({
         onComplete={(data) => {
           setHasCheckedInToday(true);
           setStreakCount(data?.appStreak || 1);
-          refreshCycleSnapshotRef.current?.();
+          refreshCycleSnapshotRef.current?.({ showLoader: false, force: true });
         }}
       />
 

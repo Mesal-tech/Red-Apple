@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { GLView } from 'expo-gl';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import * as THREE from 'three';
+import { createThreeRenderer } from '../utils/createThreeRenderer';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -274,7 +275,7 @@ export default function PregnancyFetus3D({ week = 16, style, testID }) {
       addEventListener: () => {},
       removeEventListener: () => {},
     };
-    const renderer = new THREE.WebGLRenderer({ canvas: nativeCanvas, context: gl, antialias: true, alpha: true });
+    const renderer = createThreeRenderer({ canvas: nativeCanvas, gl, antialias: true, alpha: true });
     rendererRef.current = renderer;
     renderer.setSize(width, height);
     renderer.setPixelRatio(1);

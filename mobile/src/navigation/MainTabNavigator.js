@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, View, Text, TouchableOpacity, Image, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
+import { Foundation, Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { useTheme } from '../context/ThemeContext';
 import ResponsiveScreenFrame from '../components/ResponsiveScreenFrame';
@@ -77,8 +77,7 @@ function CustomTabBar({ state, descriptors, navigation, isWide }) {
   const isHidden =
     isWide ||
     descriptor?.options?.tabBarStyle?.display === 'none' ||
-    currentRoute?.name === 'AICompanion' ||
-    currentRoute?.name === 'Clinics';
+    currentRoute?.name === 'AICompanion';
 
   const barHorizontalPadding = 5;
   const fallbackBarWidth = Math.min(windowWidth - 28, 620);
@@ -116,7 +115,6 @@ function CustomTabBar({ state, descriptors, navigation, isWide }) {
     }
   }, [state.index, tabWidth, isHidden, indicatorX]);
 
-  // Overlay / hide the floating bottom bar on AI Companion and Partner Clinics screens
   if (isHidden) {
     return null;
   }
@@ -235,11 +233,19 @@ function CustomTabBar({ state, descriptors, navigation, isWide }) {
                 zIndex: 1,
               }}
             >
-              <Ionicons
-                name={iconName}
-                size={21}
-                color={isDarkMode ? '#F4F4F5' : '#171717'}
-              />
+              {route.name === 'Home' ? (
+                <Foundation
+                  name="home"
+                  size={22}
+                  color={isDarkMode ? '#F4F4F5' : '#171717'}
+                />
+              ) : (
+                <Ionicons
+                  name={iconName}
+                  size={21}
+                  color={isDarkMode ? '#F4F4F5' : '#171717'}
+                />
+              )}
               <Text numberOfLines={1} style={{ color: isDarkMode ? '#F4F4F5' : '#171717', fontSize: 10, fontWeight: isFocused ? '700' : '500' }}>
                 {label}
               </Text>

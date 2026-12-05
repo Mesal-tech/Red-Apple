@@ -29,8 +29,8 @@ import { useTheme } from '../context/ThemeContext';
 
 const DEFAULT_COORDS = { lat: 6.5244, lng: 3.3792 }; // Lagos default coordinates
 
-// Compact preview height for the shared AppBottomSheet.
-const PEEK_HEIGHT = 250;
+const PEEK_HEIGHT = 276;
+const TAB_BAR_CLEARANCE = 96;
 const CATEGORIES = [
   { id: 'all', label: 'All facilities', icon: 'apps-outline', color: '#111827' },
   { id: 'gynaecology', label: 'Gynaecology & OB', icon: 'medkit-outline', color: '#DC2626' },
@@ -77,33 +77,23 @@ const ClinicPeekSkeleton = () => {
   );
 };
 
-const ClinicEmptyIllustration = ({ theme, isDarkMode, size = 104 }) => {
-  const scale = size / 104;
-  const unit = (value) => Math.round(value * scale);
-  return (
-    <View
-      accessible={false}
-      style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
-    >
-      <View style={{ position: 'absolute', width: unit(82), height: unit(82), borderRadius: unit(41), backgroundColor: isDarkMode ? '#2A2023' : '#FDEBEC', left: unit(8), top: unit(12) }} />
-      <View style={{ position: 'absolute', width: unit(58), height: unit(67), borderRadius: unit(11), backgroundColor: theme.card, borderWidth: 1.5, borderColor: isDarkMode ? '#6B3A3E' : '#F4C9CB', left: unit(25), bottom: unit(8), alignItems: 'center', paddingTop: unit(10) }}>
-        <View style={{ width: unit(22), height: unit(22), borderRadius: unit(7), backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="medical" size={unit(13)} color="#FFFFFF" />
-        </View>
-        <View style={{ flexDirection: 'row', gap: unit(5), marginTop: unit(8) }}>
-          {[0, 1].map((key) => <View key={key} style={{ width: unit(9), height: unit(13), borderRadius: unit(3), backgroundColor: isDarkMode ? '#343434' : '#F1F3F5' }} />)}
-        </View>
-        <View style={{ width: unit(26), height: unit(4), borderRadius: unit(2), backgroundColor: isDarkMode ? '#343434' : '#F1F3F5', marginTop: unit(6) }} />
-      </View>
-      <View style={{ position: 'absolute', width: unit(34), height: unit(34), borderRadius: unit(18), backgroundColor: colors.primary, borderWidth: 3, borderColor: theme.card, right: unit(6), top: unit(8), alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="location" size={unit(17)} color="#FFFFFF" />
-      </View>
-      <View style={{ position: 'absolute', width: unit(24), height: unit(24), borderRadius: unit(13), backgroundColor: isDarkMode ? '#27303A' : '#FFFFFF', borderWidth: 1.5, borderColor: isDarkMode ? '#556372' : '#D8E0E8', left: unit(4), bottom: unit(10), alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="search" size={unit(12)} color={theme.textSecondary} />
-      </View>
-    </View>
-  );
-};
+const ClinicEmptyIllustration = ({ theme, size = 64 }) => (
+  <View
+    accessible={false}
+    style={{
+      width: size,
+      height: size,
+      borderRadius: size / 2,
+      backgroundColor: theme.subtleSurface,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}
+  >
+    <Ionicons name="location-outline" size={Math.round(size * 0.44)} color={theme.textSecondary} />
+  </View>
+);
 
 export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
   const { isDarkMode, theme } = useTheme();
@@ -361,46 +351,39 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
         </View>
       </View>
 
-      {/* ========================================================================= */}
-      {/* 3. CUSTOM MAP CONTROL STACK                                              */}
-      {/* ========================================================================= */}
       <Animated.View
         className="absolute right-4 z-30"
         style={{
-          bottom: Animated.add(sheetHeight, new Animated.Value(bottomSafe + 18)),
+          bottom: Animated.add(sheetHeight, new Animated.Value(16)),
         }}
       >
         <View style={{ gap: 8, alignItems: 'center' }}>
-          <View accessibilityLabel="Map is oriented north" style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(23,29,36,0.94)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)', marginBottom: 3 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900', letterSpacing: 0.6 }}>N</Text>
-            <Ionicons name="navigate" size={13} color={colors.primary} style={{ marginTop: -1, transform: [{ rotate: '-45deg' }] }} />
-          </View>
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Zoom in on map"
             activeOpacity={0.82}
             onPress={() => mapRef.current?.zoomIn()}
-            style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 9, elevation: 7 }}
+            style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder }}
           >
-            <Ionicons name="add" size={23} color={theme.textPrimary} />
+            <Ionicons name="add" size={21} color={theme.textPrimary} />
           </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Center map on your location"
             activeOpacity={0.82}
             onPress={handleLocateMe}
-            style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderWidth: 3, borderColor: isDarkMode ? '#202624' : '#FFFFFF', shadowColor: colors.primary, shadowOpacity: 0.4, shadowRadius: 11, elevation: 9 }}
+            style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}
           >
-            {isLocating ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="locate" size={20} color="#FFFFFF" />}
+            {isLocating ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="locate" size={19} color="#FFFFFF" />}
           </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Zoom out on map"
             activeOpacity={0.82}
             onPress={() => mapRef.current?.zoomOut()}
-            style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 9, elevation: 7 }}
+            style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder }}
           >
-            <Ionicons name="remove" size={23} color={theme.textPrimary} />
+            <Ionicons name="remove" size={21} color={theme.textPrimary} />
           </TouchableOpacity>
         </View>
       </Animated.View>
@@ -417,18 +400,13 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
           right: 0,
           width: '100%',
           height: sheetHeight,
-          paddingBottom: bottomSafe,
-          borderTopLeftRadius: 30,
-          borderTopRightRadius: 30,
+          paddingBottom: isExpanded ? 0 : TAB_BAR_CLEARANCE,
+          borderTopLeftRadius: 26,
+          borderTopRightRadius: 26,
           borderWidth: 1,
           borderBottomWidth: 0,
           borderColor: theme.cardBorder,
           backgroundColor: theme.card,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: -5 },
-          shadowOpacity: 0.14,
-          shadowRadius: 16,
-          elevation: 12,
         }}
       >
         <View {...sheetPanResponder.panHandlers} style={{ paddingTop: 10, paddingHorizontal: 20, paddingBottom: 8, backgroundColor: theme.card }}>
@@ -437,12 +415,12 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 5 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1 }}>
-              <Text numberOfLines={1} style={{ fontSize: 18, fontWeight: '800', color: theme.textPrimary }}>
+              <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: '700', color: theme.textPrimary }}>
                 {isExpanded ? 'Nearby health facilities' : 'Nearby facilities'}
               </Text>
               {loading ? <SkeletonPulse style={{ width: 30, height: 18, borderRadius: 9 }} /> : (
-                <View style={{ backgroundColor: theme.subtleSurface, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 12 }}>
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: theme.textSecondary }}>{filteredClinics.length}</Text>
+                <View style={{ backgroundColor: theme.subtleSurface, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textSecondary }}>{filteredClinics.length}</Text>
                 </View>
               )}
             </View>
@@ -544,39 +522,32 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
               <ClinicPeekSkeleton />
             ) : activeClinic ? (
               <TouchableOpacity
-                activeOpacity={0.88}
+                activeOpacity={0.85}
                 onPress={() => setDetailsClinic(activeClinic)}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  backgroundColor: isDarkMode ? '#171D24' : 'rgba(255, 255, 255, 0.97)',
+                  backgroundColor: theme.subtleSurface,
                   borderWidth: 1,
-                  borderColor: isDarkMode ? '#343E48' : '#E4E9EE',
-                  borderRadius: 22,
-                  padding: 13,
+                  borderColor: theme.cardBorder,
+                  borderRadius: 18,
+                  padding: 12,
                   gap: 12,
-                  shadowColor: '#000000',
-                  shadowOffset: { width: 0, height: 7 },
-                  shadowOpacity: isDarkMode ? 0.28 : 0.11,
-                  shadowRadius: 16,
-                  elevation: 8,
                 }}
               >
-                <View style={{ width: 70, height: 70, borderRadius: 21, backgroundColor: isDarkMode ? '#2A2025' : '#FDEDEE', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: isDarkMode ? '#553238' : '#F7D2D4' }}>
-                  <Ionicons name={activeClinic.category === 'hospital' ? 'business-outline' : 'medkit-outline'} size={28} color={colors.primary} />
+                <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: theme.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.cardBorder }}>
+                  <Ionicons name={activeClinic.category === 'hospital' ? 'business-outline' : 'medkit-outline'} size={22} color={colors.primary} />
                 </View>
 
                 <View style={{ flex: 1, justifyContent: 'center' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text
-                      style={{ fontSize: 15, fontWeight: '800', color: theme.textPrimary, flex: 1 }}
-                      numberOfLines={1}
-                    >
-                      {activeClinic.name}
-                    </Text>
-                  </View>
+                  <Text
+                    style={{ fontSize: 15, fontWeight: '700', color: theme.textPrimary }}
+                    numberOfLines={1}
+                  >
+                    {activeClinic.name}
+                  </Text>
 
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary, marginTop: 3, letterSpacing: 0.2 }} numberOfLines={1}>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: colors.primary, marginTop: 2 }} numberOfLines={1}>
                     {activeClinic.categoryLabel}
                   </Text>
 
@@ -585,24 +556,20 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
                   </Text>
                 </View>
 
-                <View style={{ paddingLeft: 4 }}>
-                  <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
-                  </View>
-                </View>
+                <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
               </TouchableOpacity>
             ) : (
-              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.subtleSurface, borderWidth: 1, borderColor: theme.cardBorder, borderRadius: 22, paddingVertical: 8, paddingLeft: 5, paddingRight: 12, gap: 8 }}>
-                <ClinicEmptyIllustration theme={theme} isDarkMode={isDarkMode} size={82} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.subtleSurface, borderWidth: 1, borderColor: theme.cardBorder, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, gap: 12 }}>
+                <ClinicEmptyIllustration theme={theme} size={46} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '800', color: theme.textPrimary }}>Explore care nearby</Text>
-                  <Text style={{ fontSize: 11.5, lineHeight: 16, color: theme.textSecondary, marginTop: 3 }}>Adjust your search to see more places.</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textPrimary }}>Explore care nearby</Text>
+                  <Text style={{ fontSize: 12, lineHeight: 17, color: theme.textSecondary, marginTop: 2 }}>Adjust your search to see more places.</Text>
                 </View>
                 <TouchableOpacity
                   onPress={expandSheet}
-                  style={{ backgroundColor: colors.primary, paddingHorizontal: 13, paddingVertical: 9, borderRadius: 9999 }}
+                  style={{ backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 9999 }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>Filters</Text>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textPrimary }}>Filters</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -614,7 +581,7 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
           <ScrollView
             className="flex-1 px-5"
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 40 }}
+            contentContainerStyle={{ paddingBottom: 108 }}
           >
             {loading ? (
               /* SKELETON LOADER (Replaces spinner) */
@@ -630,24 +597,24 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
               /* ============================================================= */
               /* EMPTY STATE: CLEAR & ACTIONABLE WHEN NO CLINIC IS FOUND       */
               /* ============================================================= */
-              <View className="py-10 items-center justify-center px-6">
-                <ClinicEmptyIllustration theme={theme} isDarkMode={isDarkMode} size={132} />
+              <View className="py-12 items-center justify-center px-6">
+                <ClinicEmptyIllustration theme={theme} size={64} />
 
-                <Text className="text-lg font-extrabold text-center" style={{ color: theme.textPrimary }}>
+                <Text className="text-base font-bold text-center mt-4" style={{ color: theme.textPrimary }}>
                   {locationDenied && !searchQuery && selectedCategory === 'all'
-                    ? 'Let’s find care near you'
+                    ? 'Find care near you'
                     : sourceUnavailable && !searchQuery && selectedCategory === 'all'
-                    ? 'Explore care on the map'
+                    ? 'Directory unavailable'
                     : searchQuery || selectedCategory !== 'all'
-                    ? 'Try a wider search'
-                    : 'Explore care nearby'}
+                    ? 'No matching facilities'
+                    : 'No facilities found'}
                 </Text>
 
-                <Text style={{ maxWidth: 280, color: theme.textSecondary }} className="text-xs text-center mt-2 leading-relaxed">
+                <Text style={{ maxWidth: 280, color: theme.textSecondary }} className="text-xs text-center mt-1.5 leading-5">
                   {locationDenied && !searchQuery && selectedCategory === 'all'
                     ? 'Share your location to see nearby clinics and hospitals.'
                     : sourceUnavailable && !searchQuery && selectedCategory === 'all'
-                    ? 'The facility directory is taking a break. Retry in a moment.'
+                    ? 'The facility directory could not be loaded right now. Try again shortly.'
                     : searchQuery
                     ? `No matches for “${searchQuery}”. Try another name or specialty.`
                     : selectedCategory !== 'all'
@@ -655,16 +622,16 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
                     : 'Move the map or adjust your filters to discover nearby facilities.'}
                 </Text>
 
-                <View className="flex-row items-center gap-3 mt-6">
+                <View className="flex-row items-center gap-2.5 mt-5">
                   {locationDenied ? (
                     <TouchableOpacity
                       activeOpacity={0.85}
                       onPress={handleLocateMe}
-                      className="flex-row items-center px-5 py-3 rounded-full gap-2"
-                      style={{ backgroundColor: '#101B1A' }}
+                      className="flex-row items-center px-4 py-2.5 rounded-full gap-1.5"
+                      style={{ backgroundColor: isDarkMode ? '#FFFFFF' : '#111827' }}
                     >
-                      <Ionicons name="location" size={15} color="#FFFFFF" />
-                      <Text className="text-xs font-bold text-white">Enable location</Text>
+                      <Ionicons name="location-outline" size={15} color={isDarkMode ? '#111827' : '#FFFFFF'} />
+                      <Text className="text-xs font-semibold" style={{ color: isDarkMode ? '#111827' : '#FFFFFF' }}>Enable location</Text>
                     </TouchableOpacity>
                   ) : searchQuery || selectedCategory !== 'all' ? (
                     <TouchableOpacity
@@ -673,21 +640,21 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
                         setSearchQuery('');
                         setSelectedCategory('all');
                       }}
-                      className="flex-row items-center px-5 py-3 rounded-full shadow-xs gap-2"
-                      style={{ backgroundColor: isDarkMode ? '#FFFFFF' : '#000000' }}
+                      className="flex-row items-center px-4 py-2.5 rounded-full gap-1.5"
+                      style={{ backgroundColor: isDarkMode ? '#FFFFFF' : '#111827' }}
                     >
-                      <Ionicons name="refresh" size={15} color={isDarkMode ? '#000000' : '#FFFFFF'} />
-                      <Text className="text-xs font-bold" style={{ color: isDarkMode ? '#000000' : '#FFFFFF' }}>Reset filters</Text>
+                      <Ionicons name="refresh" size={14} color={isDarkMode ? '#111827' : '#FFFFFF'} />
+                      <Text className="text-xs font-semibold" style={{ color: isDarkMode ? '#111827' : '#FFFFFF' }}>Reset filters</Text>
                     </TouchableOpacity>
                   ) : (
                     <TouchableOpacity
                       activeOpacity={0.85}
                       onPress={() => loadData()}
-                      className="flex-row items-center px-5 py-3 rounded-full shadow-xs gap-2"
-                      style={{ backgroundColor: isDarkMode ? '#FFFFFF' : '#000000' }}
+                      className="flex-row items-center px-4 py-2.5 rounded-full gap-1.5"
+                      style={{ backgroundColor: isDarkMode ? '#FFFFFF' : '#111827' }}
                     >
-                      <Ionicons name="reload" size={15} color={isDarkMode ? '#000000' : '#FFFFFF'} />
-                      <Text className="text-xs font-bold" style={{ color: isDarkMode ? '#000000' : '#FFFFFF' }}>Retry search</Text>
+                      <Ionicons name="reload" size={14} color={isDarkMode ? '#111827' : '#FFFFFF'} />
+                      <Text className="text-xs font-semibold" style={{ color: isDarkMode ? '#111827' : '#FFFFFF' }}>Retry search</Text>
                     </TouchableOpacity>
                   )}
 
@@ -700,14 +667,14 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
                         navigation.navigate('Telemed');
                       }
                     }}
-                    className="flex-row items-center px-5 py-3 rounded-full border gap-2"
+                    className="flex-row items-center px-4 py-2.5 rounded-full border gap-1.5"
                     style={{
-                      backgroundColor: isDarkMode ? '#363636' : '#F1F5F9',
+                      backgroundColor: theme.subtleSurface,
                       borderColor: theme.cardBorder,
                     }}
                   >
-                    <Ionicons name="videocam" size={15} color={theme.textPrimary} />
-                    <Text className="text-xs font-bold" style={{ color: theme.textPrimary }}>Virtual consult</Text>
+                    <Ionicons name="videocam-outline" size={15} color={theme.textPrimary} />
+                    <Text className="text-xs font-semibold" style={{ color: theme.textPrimary }}>Virtual consult</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -726,50 +693,36 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
-                        paddingVertical: 12,
+                        paddingVertical: 14,
                         gap: 12,
-                        backgroundColor: isSelected ? (isDarkMode ? 'rgba(220, 38, 38, 0.2)' : 'rgba(254, 242, 242, 0.5)') : 'transparent',
-                        borderRadius: 16,
+                        backgroundColor: isSelected ? theme.subtleSurface : 'transparent',
+                        borderRadius: 14,
                         marginHorizontal: isSelected ? -8 : 0,
                         paddingHorizontal: isSelected ? 8 : 0,
                       }}
                     >
-                      {/* Left: Compact Thumbnail with Rating */}
-                      <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: isDarkMode ? '#263532' : '#EAF1EF', alignItems: 'center', justifyContent: 'center' }}>
-                        <Ionicons name={clinic.category === 'hospital' ? 'business-outline' : 'medkit-outline'} size={26} color="#173D36" />
+                      <View style={{ width: 50, height: 50, borderRadius: 14, backgroundColor: theme.subtleSurface, borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' }}>
+                        <Ionicons name={clinic.category === 'hospital' ? 'business-outline' : 'medkit-outline'} size={22} color={colors.primary} />
                       </View>
 
-                      {/* Right: Clean, Well-Proportioned Details */}
                       <View style={{ flex: 1, justifyContent: 'center' }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Text
-                            style={{ fontSize: 15, fontWeight: '800', color: theme.textPrimary, flex: 1 }}
-                            numberOfLines={1}
-                          >
-                            {clinic.name}
-                          </Text>
-                        </View>
+                        <Text
+                          style={{ fontSize: 15, fontWeight: '700', color: theme.textPrimary }}
+                          numberOfLines={1}
+                        >
+                          {clinic.name}
+                        </Text>
 
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#DC2626', marginTop: 2 }} numberOfLines={1}>
+                        <Text style={{ fontSize: 12, fontWeight: '600', color: colors.primary, marginTop: 2 }} numberOfLines={1}>
                           {clinic.categoryLabel}
                         </Text>
 
                         <Text style={{ fontSize: 12, fontWeight: '500', color: theme.textSecondary, marginTop: 2 }} numberOfLines={1}>
-                          {clinic.address}
+                          {clinic.address ? `${clinic.address} • ` : ''}{clinic.distanceKm} km away
                         </Text>
-
-                        {/* Bottom Row: Distance & Action Button */}
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-                          <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textSecondary, flex: 1, marginRight: 6 }} numberOfLines={1}>
-                            📍 {clinic.distanceKm} km away
-                          </Text>
-
-                          <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: isDarkMode ? '#FFFFFF' : '#101B1A', paddingHorizontal: 13, paddingVertical: 6.5, borderRadius: 9999, gap: 4 }}>
-                            <Text style={{ fontSize: 11, fontWeight: '800', color: '#FFFFFF' }}>Details</Text>
-                            <Ionicons name="arrow-forward" size={11} color={isDarkMode ? '#000000' : '#FFFFFF'} />
-                          </View>
-                        </View>
                       </View>
+
+                      <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
                     </TouchableOpacity>
 
                     {/* Clean hairline bottom divider between items (No all-round border) */}
@@ -801,69 +754,74 @@ export default function PartnerClinicsScreen({ navigation, onBookDoctor }) {
       >
         {detailsClinic && (
           <View className="pb-6">
-            <View className="rounded-3xl p-5 mb-4" style={{ backgroundColor: isDarkMode ? '#263532' : '#EAF1EF' }}>
-              <View className="w-14 h-14 rounded-2xl bg-white/80 items-center justify-center mb-4">
-                <Ionicons name={detailsClinic.category === 'hospital' ? 'business-outline' : 'medkit-outline'} size={27} color="#173D36" />
+            <View className="flex-row items-center gap-3.5 rounded-2xl p-4 mb-4 border" style={{ backgroundColor: theme.subtleSurface, borderColor: theme.cardBorder }}>
+              <View className="w-12 h-12 rounded-xl items-center justify-center border" style={{ backgroundColor: theme.card, borderColor: theme.cardBorder }}>
+                <Ionicons name={detailsClinic.category === 'hospital' ? 'business-outline' : 'medkit-outline'} size={22} color={colors.primary} />
               </View>
-              <Text className="text-base font-bold" style={{ color: theme.textPrimary }}>{detailsClinic.categoryLabel}</Text>
-              <Text className="text-sm mt-1" style={{ color: theme.textSecondary }}>{detailsClinic.distanceKm} km from your location</Text>
-              <Text className="text-xs mt-3" style={{ color: theme.textSecondary }}>Community map listing · OpenStreetMap</Text>
+              <View className="flex-1">
+                <Text className="text-sm font-bold" style={{ color: theme.textPrimary }}>{detailsClinic.categoryLabel}</Text>
+                <Text className="text-xs mt-0.5" style={{ color: theme.textSecondary }}>{detailsClinic.distanceKm} km from your location</Text>
+              </View>
             </View>
 
             <View className="flex-row items-center gap-3 mb-4">
               <TouchableOpacity
                 activeOpacity={0.85}
                 onPress={() => openDirections(detailsClinic.lat, detailsClinic.lng, detailsClinic.name)}
-                className="flex-1 flex-row items-center justify-center py-4 rounded-full"
-                style={{ backgroundColor: '#101B1A' }}
+                className="flex-1 flex-row items-center justify-center py-3.5 rounded-full"
+                style={{ backgroundColor: colors.primary }}
               >
-                <Ionicons name="navigate" size={17} color="#FFFFFF" style={{ marginRight: 8 }} />
+                <Ionicons name="navigate-outline" size={17} color="#FFFFFF" style={{ marginRight: 7 }} />
                 <Text className="text-sm font-bold text-white">Directions</Text>
               </TouchableOpacity>
               {detailsClinic.phone ? (
-                <TouchableOpacity activeOpacity={0.8} onPress={() => callClinic(detailsClinic.phone)} className="flex-1 flex-row items-center justify-center py-4 rounded-full" style={{ backgroundColor: isDarkMode ? '#363636' : '#F1F3F5' }}>
-                  <Ionicons name="call" size={17} color={theme.textPrimary} style={{ marginRight: 8 }} />
+                <TouchableOpacity activeOpacity={0.8} onPress={() => callClinic(detailsClinic.phone)} className="flex-1 flex-row items-center justify-center py-3.5 rounded-full border" style={{ backgroundColor: theme.subtleSurface, borderColor: theme.cardBorder }}>
+                  <Ionicons name="call-outline" size={17} color={theme.textPrimary} style={{ marginRight: 7 }} />
                   <Text className="text-sm font-bold" style={{ color: theme.textPrimary }}>Call</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
 
-            <View className="rounded-2xl p-4 gap-3" style={{ backgroundColor: isDarkMode ? '#212121' : '#F7F8F7' }}>
-              {detailsClinic.address ? (
-                <View className="flex-row items-start">
-                  <Ionicons name="location-outline" size={18} color="#173D36" style={{ marginRight: 10, marginTop: 1 }} />
-                  <Text className="text-sm font-medium flex-1" style={{ color: theme.textPrimary }}>{detailsClinic.address}</Text>
-                </View>
-              ) : null}
-              {detailsClinic.openingHours ? (
-                <View className="flex-row items-start">
-                  <Ionicons name="time-outline" size={18} color="#173D36" style={{ marginRight: 10, marginTop: 1 }} />
-                  <Text className="text-sm font-medium flex-1" style={{ color: theme.textPrimary }}>{detailsClinic.openingHours}</Text>
-                </View>
-              ) : null}
-            </View>
+            {(detailsClinic.address || detailsClinic.openingHours) && (
+              <View className="rounded-2xl p-4 gap-3 border" style={{ backgroundColor: theme.subtleSurface, borderColor: theme.cardBorder }}>
+                {detailsClinic.address ? (
+                  <View className="flex-row items-start">
+                    <Ionicons name="location-outline" size={18} color={theme.textSecondary} style={{ marginRight: 10, marginTop: 1 }} />
+                    <Text className="text-sm font-medium flex-1" style={{ color: theme.textPrimary }}>{detailsClinic.address}</Text>
+                  </View>
+                ) : null}
+                {detailsClinic.openingHours ? (
+                  <View className="flex-row items-start">
+                    <Ionicons name="time-outline" size={18} color={theme.textSecondary} style={{ marginRight: 10, marginTop: 1 }} />
+                    <Text className="text-sm font-medium flex-1" style={{ color: theme.textPrimary }}>{detailsClinic.openingHours}</Text>
+                  </View>
+                ) : null}
+              </View>
+            )}
 
             <Text className="text-xs leading-5 mt-4 px-1" style={{ color: theme.textSecondary }}>
               Details come from OpenStreetMap and may be incomplete or out of date. Please confirm with the facility before visiting.
             </Text>
-            <TouchableOpacity
-              activeOpacity={0.75}
-              onPress={() => Linking.openURL(detailsClinic.sourceUrl).catch(() => {})}
-              className="flex-row items-center mt-3 px-1"
-            >
-              <Text className="text-sm font-bold" style={{ color: '#173D36' }}>View map listing</Text>
-              <Ionicons name="open-outline" size={15} color="#173D36" style={{ marginLeft: 6 }} />
-            </TouchableOpacity>
-            {detailsClinic.website ? (
+            <View className="flex-row items-center gap-5 mt-3 px-1">
               <TouchableOpacity
                 activeOpacity={0.75}
-                onPress={() => Linking.openURL(detailsClinic.website).catch(() => {})}
-                className="flex-row items-center mt-3 px-1"
+                onPress={() => Linking.openURL(detailsClinic.sourceUrl).catch(() => {})}
+                className="flex-row items-center"
               >
-                <Text className="text-sm font-bold" style={{ color: '#173D36' }}>Facility website</Text>
-                <Ionicons name="open-outline" size={15} color="#173D36" style={{ marginLeft: 6 }} />
+                <Text className="text-sm font-semibold" style={{ color: theme.textPrimary }}>View map listing</Text>
+                <Ionicons name="open-outline" size={14} color={theme.textSecondary} style={{ marginLeft: 5 }} />
               </TouchableOpacity>
-            ) : null}
+              {detailsClinic.website ? (
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={() => Linking.openURL(detailsClinic.website).catch(() => {})}
+                  className="flex-row items-center"
+                >
+                  <Text className="text-sm font-semibold" style={{ color: theme.textPrimary }}>Facility website</Text>
+                  <Ionicons name="open-outline" size={14} color={theme.textSecondary} style={{ marginLeft: 5 }} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
           </View>
         )}
       </AppBottomSheet>

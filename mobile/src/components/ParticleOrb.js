@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { GLView } from 'expo-gl';
 import * as THREE from 'three';
+import { createThreeRenderer } from '../utils/createThreeRenderer';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -152,7 +153,7 @@ export default function ParticleOrb({ phase = 'idle', audioLevel = 0, visible = 
       const camera = new THREE.PerspectiveCamera(45, width / height, 1, 1000);
       camera.position.z = 330;
 
-      renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
+      renderer = createThreeRenderer({ canvas, gl, alpha: true, antialias: true });
       renderer.setSize(width, height, false);
       renderer.setClearColor(0x090713, 0);
 

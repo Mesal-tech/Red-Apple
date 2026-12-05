@@ -10,13 +10,13 @@ import {
   ActivityIndicator,
   StatusBar,
   Image,
-  SafeAreaView,
   TextInput,
   Platform,
   Linking,
   useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import AppBottomSheet from '../components/AppBottomSheet';
@@ -651,14 +651,16 @@ export default function DoctorCareScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <StatusBar barStyle={theme.statusBar} backgroundColor="transparent" translucent={true} />
+      <StatusBar barStyle={theme.statusBar} backgroundColor={theme.background} translucent={true} />
 
       <ScrollView
         style={{ flex: 1, backgroundColor: theme.background }}
         contentContainerStyle={{
-          paddingTop: STATUSBAR_HEIGHT + (isWideLayout ? 24 : 10),
-          paddingBottom: isWideLayout ? 36 : 110,
-          alignItems: 'center',
+          width: '100%',
+          maxWidth: 1100,
+          alignSelf: 'center',
+          paddingTop: STATUSBAR_HEIGHT + 22,
+          paddingBottom: isWideLayout ? 40 : 126,
         }}
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled={true}
@@ -667,172 +669,229 @@ export default function DoctorCareScreen({
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
             tintColor={theme.textPrimary}
-            colors={[isDarkMode ? '#FFFFFF' : '#111827', '#DC2626']}
+            colors={[colors.primary]}
             progressBackgroundColor={theme.card}
           />
         }
       >
-        <View style={{ width: '100%', maxWidth: isWideLayout ? 1120 : isTabletLayout ? 760 : 520, paddingHorizontal: isWideLayout ? 28 : isTabletLayout ? 24 : 20 }}>
-          {/* TOP NAV BAR */}
-          <View className="flex-row items-center justify-between w-full mb-6">
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 24,
-                backgroundColor: isDarkMode ? '#2B2B2B' : '#FFFFFF',
-                borderColor: theme.cardBorder,
-                borderWidth: 1,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-              className="shadow-sm"
-              onPress={() => {
-                if (onNavigateHome) onNavigateHome();
-              }}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Ionicons name="chevron-back" size={24} color={theme.textPrimary} />
-            </TouchableOpacity>
+        {/* TOP HEADER (matching LearnScreen) */}
+        <View style={{ paddingHorizontal: 18, marginBottom: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ color: theme.textPrimary, fontSize: 23, fontWeight: '800', letterSpacing: -0.7 }}>Doctor Care</Text>
+          <TouchableOpacity
+            activeOpacity={0.78}
+            onPress={() => setShowAppointmentsModal(true)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel="Consultation History"
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              backgroundColor: theme.card,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="time-outline" size={20} color={theme.textPrimary} />
+          </TouchableOpacity>
+        </View>
 
-            <Text className="text-lg font-extrabold tracking-tight" style={{ color: theme.textPrimary }}>Doctor care</Text>
+        <View style={{ paddingHorizontal: 18 }}>
 
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 24,
-                backgroundColor: isDarkMode ? '#2B2B2B' : '#FFFFFF',
-                borderColor: theme.cardBorder,
-                borderWidth: 1,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-              className="shadow-sm"
-              onPress={() => setShowAppointmentsModal(true)}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityLabel="Consultation History"
-            >
-              <Ionicons name="time-outline" size={22} color={theme.textPrimary} />
-            </TouchableOpacity>
-          </View>
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ color: theme.textPrimary, fontSize: 17, fontWeight: '800' }}>Upcoming</Text>
-              <View style={{ minWidth: 19, height: 19, paddingHorizontal: 5, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: isDarkMode ? '#303A37' : '#E6EBE9' }}>
-                <Text style={{ color: theme.textPrimary, fontSize: 10, fontWeight: '700' }}>{displayedUpcomingBookings.length}</Text>
-              </View>
+              <Text style={{ color: theme.textPrimary, fontSize: 21, fontWeight: '800', letterSpacing: -0.45 }}>Upcoming</Text>
+              {displayedUpcomingBookings.length > 0 && (
+                <View style={{ minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: isDarkMode ? '#2C2C2C' : '#E5E7EB' }}>
+                  <Text style={{ color: theme.textPrimary, fontSize: 11, fontWeight: '700' }}>{displayedUpcomingBookings.length}</Text>
+                </View>
+              )}
             </View>
-            <TouchableOpacity onPress={() => setShowAppointmentsModal(true)} accessibilityRole="button">
-              <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: '600' }}>See all</Text>
+            <TouchableOpacity onPress={() => setShowAppointmentsModal(true)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+              <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '700' }}>See All</Text>
+              <Ionicons name="chevron-forward" size={17} color={theme.textPrimary} />
             </TouchableOpacity>
           </View>
 
           {isLoading ? <UpcomingCardSkeleton /> : displayedUpcomingBookings.length > 0 ? (
-            <View style={{ gap: 10, marginBottom: 26 }}>
+            <View style={{ gap: 10 }}>
               {displayedUpcomingBookings.slice(0, 3).map((meeting) => (
-                <View key={meeting.booking_id} style={{ padding: 16, borderRadius: 20, backgroundColor: isDarkMode ? '#302333' : '#F1E7F4' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 14 }}>
-                    <View>
-                      <Text style={{ color: theme.textSecondary, fontSize: 11, fontWeight: '600' }}>{meeting.date} · {meeting.time}</Text>
-                      <Text style={{ color: theme.textPrimary, fontSize: 16, lineHeight: 21, fontWeight: '700', marginTop: 4 }}>Consultation</Text>
-                      <Text style={{ color: theme.textPrimary, fontSize: 16, lineHeight: 21, fontWeight: '700' }}>with {meeting.doctor_specialty}</Text>
+                <View
+                  key={meeting.booking_id}
+                  style={{
+                    borderRadius: 25,
+                    backgroundColor: theme.card,
+                    padding: 18,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 }}>
+                    <View style={{ flex: 1, paddingRight: 12 }}>
+                      <Text style={{ color: theme.textMuted, fontSize: 12, fontWeight: '600' }}>{meeting.date} · {meeting.time}</Text>
+                      <Text style={{ color: theme.textPrimary, fontSize: 17, lineHeight: 23, fontWeight: '800', marginTop: 4 }} numberOfLines={2}>
+                        {meeting.doctor_specialty}
+                      </Text>
                     </View>
-                    <TouchableOpacity onPress={() => setShowAppointmentsModal(true)} accessibilityRole="button" accessibilityLabel="View appointment details" style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: isDarkMode ? '#403044' : '#FBF7FC' }}>
-                      <Ionicons name="arrow-up-outline" size={18} color={theme.textPrimary} />
+                    <TouchableOpacity
+                      onPress={() => setShowAppointmentsModal(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel="View appointment details"
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 18,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: isDarkMode ? '#2A2A2A' : '#F3F4F6',
+                      }}
+                    >
+                      <Ionicons name="chevron-forward" size={17} color={theme.textPrimary} />
                     </TouchableOpacity>
                   </View>
+
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                      {meeting.doctor_photo ? <Image source={{ uri: meeting.doctor_photo }} style={{ width: 38, height: 38, borderRadius: 12 }} /> : <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: isDarkMode ? '#403044' : '#FBF7FC' }}><Ionicons name="person" size={19} color={theme.textSecondary} /></View>}
-                      <View style={{ marginLeft: 9, flex: 1 }}>
-                        <Text style={{ color: theme.textPrimary, fontSize: 12, fontWeight: '700' }} numberOfLines={1}>{meeting.doctor_name}</Text>
-                        <Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 2 }}>{meeting.doctor_specialty}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 12 }}>
+                      {meeting.doctor_photo ? (
+                        <Image source={{ uri: meeting.doctor_photo }} style={{ width: 42, height: 42, borderRadius: 14 }} />
+                      ) : (
+                        <View style={{ width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: isDarkMode ? '#2A2A2A' : '#F3F4F6' }}>
+                          <Ionicons name="person" size={19} color={theme.textSecondary} />
+                        </View>
+                      )}
+                      <View style={{ marginLeft: 11, flex: 1 }}>
+                        <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '700' }} numberOfLines={1}>{meeting.doctor_name}</Text>
+                        <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 2 }}>{meeting.is_paid ? 'Confirmed' : 'Payment pending'}</Text>
                       </View>
                     </View>
-                    <TouchableOpacity onPress={() => meeting.is_paid ? handleJoinVideoCall(meeting.raw) : handlePayForBooking(meeting.raw)} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: isDarkMode ? '#403044' : '#FBF7FC' }}>
-                      <Text style={{ color: theme.textPrimary, fontSize: 11, fontWeight: '700' }}>{meeting.is_paid ? 'Join' : 'Pay'}</Text>
+                    <TouchableOpacity
+                      onPress={() => meeting.is_paid ? handleJoinVideoCall(meeting.raw) : handlePayForBooking(meeting.raw)}
+                      accessibilityRole="button"
+                      activeOpacity={0.85}
+                      style={{
+                        paddingHorizontal: 18,
+                        paddingVertical: 10,
+                        borderRadius: 20,
+                        backgroundColor: meeting.is_paid ? (isDarkMode ? '#F4F4F5' : '#171717') : colors.primary,
+                      }}
+                    >
+                      <Text style={{ color: meeting.is_paid ? (isDarkMode ? '#171717' : '#FFFFFF') : '#FFFFFF', fontSize: 12, fontWeight: '700' }}>
+                        {meeting.is_paid ? 'Join' : 'Pay'}
+                      </Text>
                     </TouchableOpacity>
                   </View>
                 </View>
               ))}
             </View>
           ) : (
-            <View style={{ padding: 16, borderRadius: 20, marginBottom: 26, backgroundColor: isDarkMode ? '#302333' : '#F1E7F4', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <View style={{ flex: 1, marginRight: 12 }}>
-                <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '700' }}>No visits booked</Text>
-                <Text style={{ color: theme.textSecondary, fontSize: 12, lineHeight: 18, marginTop: 4 }}>Choose a specialist to schedule a consultation.</Text>
+            <TouchableOpacity
+              activeOpacity={0.88}
+              onPress={() => setShowSeeAll(true)}
+              style={{
+                borderRadius: 27,
+                backgroundColor: isDarkMode ? '#1B1B1B' : '#171717',
+                padding: 22,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <View style={{ flex: 1, marginRight: 16 }}>
+                <Text style={{ color: '#929292', fontSize: 12, fontWeight: '600', marginBottom: 4 }}>Consultations</Text>
+                <Text style={{ color: '#F4F4F4', fontSize: 18, fontWeight: '800', letterSpacing: -0.3 }}>No visits booked</Text>
+                <Text style={{ color: '#A3A3A3', fontSize: 13, lineHeight: 19, marginTop: 6 }}>
+                  Schedule a private consultation with a verified specialist.
+                </Text>
               </View>
-              <TouchableOpacity onPress={() => setShowSeeAll(true)} accessibilityRole="button" style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D84440' }}>
-                <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-              </TouchableOpacity>
-            </View>
+              <View
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: '#F4F4F4',
+                }}
+              >
+                <Ionicons name="arrow-forward" size={19} color="#171717" />
+              </View>
+            </TouchableOpacity>
           )}
 
-          {/* VERIFIED SPECIALISTS SECTION */}
-          <View className="flex-row items-center justify-between w-full mb-3.5 px-1 mt-6">
-            <Text className="text-lg font-extrabold" style={{ color: theme.textPrimary }}>
-              Available specialists
+          {/* AVAILABLE SPECIALISTS SECTION */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 34, marginBottom: 18 }}>
+            <Text style={{ color: theme.textPrimary, fontSize: 21, fontWeight: '800', letterSpacing: -0.45 }}>
+              Specialists
             </Text>
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={0.75}
               onPress={() => setShowSeeAll(true)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}
             >
-              <Text className="text-sm font-bold" style={{ color: theme.textSecondary }}>View all</Text>
+              <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '700' }}>See All</Text>
+              <Ionicons name="chevron-forward" size={17} color={theme.textPrimary} />
             </TouchableOpacity>
           </View>
 
-          {/* VERIFIED SPECIALISTS CARD */}
           {isLoading ? (
             <SpecialistsListSkeleton count={3} />
           ) : displayedSpecialistsList.length === 0 ? (
             <View
-              className="w-full rounded-3xl p-5 shadow-sm mb-6"
               style={{
+                width: '100%',
+                borderRadius: 25,
+                padding: 24,
                 backgroundColor: theme.card,
-                borderColor: theme.cardBorder,
-                borderWidth: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
             >
-              <View className="items-center justify-center py-6 px-4">
-                <Text className="text-sm text-center leading-relaxed" style={{ color: theme.textSecondary }}>
-                  No specialists available at the moment. Pull down to refresh.
-                </Text>
-              </View>
+              <Text style={{ fontSize: 14, textAlign: 'center', lineHeight: 20, color: theme.textMuted }}>
+                No specialists available at the moment. Pull down to refresh.
+              </Text>
             </View>
           ) : (
-            <View style={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginBottom: 24 }}>
+            <View style={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 }}>
               {displayedSpecialistsList.map((item, idx) => (
                 <TouchableOpacity
                   key={item.id || idx}
-                  activeOpacity={0.82}
+                  activeOpacity={0.86}
                   onPress={() => handleDoctorPress(item)}
-                  style={{ width: isWideLayout ? '48.5%' : '100%', minHeight: 88, padding: 12, borderRadius: 17, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, flexDirection: 'row', alignItems: 'center' }}
+                  style={{
+                    width: isWideLayout ? '49%' : '100%',
+                    height: 98,
+                    borderRadius: 25,
+                    backgroundColor: theme.card,
+                    overflow: 'hidden',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                  }}
                 >
                   <Image
                     source={{ uri: item.photo || 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=500&auto=format&fit=crop&q=80' }}
-                    style={{ width: 52, height: 58, borderRadius: 13, backgroundColor: isDarkMode ? '#292929' : '#F3F4F6' }}
+                    style={{ width: 88, height: '100%', backgroundColor: isDarkMode ? '#303030' : '#171717' }}
                     resizeMode="cover"
                   />
-                  <View style={{ flex: 1, marginLeft: 11, marginRight: 8 }}>
+                  <View style={{ flex: 1, paddingHorizontal: 16 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                      <Text style={{ color: theme.textPrimary, fontSize: 13, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>{item.name}</Text>
+                      <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>
+                        {item.name}
+                      </Text>
                       <Ionicons name="checkmark-circle" size={14} color="#39A873" />
                     </View>
-                    <Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 3 }} numberOfLines={1}>{item.specialty}</Text>
-                    <Text style={{ color: theme.textSecondary, fontSize: 10, marginTop: 4 }}>Available for consultation</Text>
-                  </View>
-                  <View style={{ alignItems: 'flex-end', justifyContent: 'center' }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                      <Ionicons name="star" size={11} color="#D99A32" />
-                      <Text style={{ color: theme.textPrimary, fontSize: 11, fontWeight: '700' }}>{item.time.replace('★ ', '')}</Text>
+                    <Text style={{ color: theme.textMuted, fontSize: 12.5, marginTop: 3 }} numberOfLines={1}>
+                      {item.specialty}
+                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                        <Ionicons name="star" size={11} color="#D99A32" />
+                        <Text style={{ color: theme.textPrimary, fontSize: 11.5, fontWeight: '700' }}>
+                          {item.time.replace('★ ', '')}
+                        </Text>
+                      </View>
+                      <Text style={{ color: theme.textMuted, fontSize: 11.5, fontWeight: '600' }}>
+                        {item.date}
+                      </Text>
                     </View>
-                    <Text style={{ color: theme.textSecondary, fontSize: 10, marginTop: 5 }}>{item.date}</Text>
-                    <Ionicons name="chevron-forward" size={14} color={theme.textMuted} style={{ marginTop: 2 }} />
                   </View>
+                  <Ionicons name="chevron-forward" size={18} color={theme.textPrimary} style={{ marginRight: 14 }} />
                 </TouchableOpacity>
               ))}
             </View>

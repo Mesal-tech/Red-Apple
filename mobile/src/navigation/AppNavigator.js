@@ -515,20 +515,20 @@ function MainNavigation() {
 
 const defaultNavigationFonts = {
   regular: {
-    fontFamily: Platform.select({ ios: 'System', default: 'sans-serif' }),
+    fontFamily: 'PlusJakartaSans_400Regular',
     fontWeight: 'normal',
   },
   medium: {
-    fontFamily: Platform.select({ ios: 'System', default: 'sans-serif-medium' }),
+    fontFamily: 'PlusJakartaSans_500Medium',
     fontWeight: 'normal',
   },
   bold: {
-    fontFamily: Platform.select({ ios: 'System', default: 'sans-serif' }),
-    fontWeight: '600',
+    fontFamily: 'PlusJakartaSans_700Bold',
+    fontWeight: 'normal',
   },
   heavy: {
-    fontFamily: Platform.select({ ios: 'System', default: 'sans-serif' }),
-    fontWeight: '700',
+    fontFamily: 'PlusJakartaSans_800ExtraBold',
+    fontWeight: 'normal',
   },
 };
 

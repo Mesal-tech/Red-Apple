@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { saveActiveHealthModeSafe, saveHealthProfileSafe } from '../utils/storage';
@@ -70,9 +70,6 @@ export default function ProfileOverviewScreen({ navigation, onClose, onSignOut, 
   const avatarUrl = user?.avatar_url || user?.photo_url || user?.profile_image_url || user?.profile_picture_url || user?.profile_picture;
   const cycleLengthValue = Number(profile.cycleLength) || 28;
   const periodDurationValue = Number(profile.periodDuration) || 5;
-  const premiumCardBackground = isDarkMode ? '#151515' : theme.card;
-  const premiumCardBorder = isDarkMode ? '#252525' : theme.cardBorder;
-  const premiumDivider = isDarkMode ? '#303030' : theme.divider;
   const profileTabs = [
     { id: 'progress', label: 'Progress', icon: 'stats-chart' },
     { id: 'activity', label: 'Activity', icon: 'pulse-outline' },
@@ -234,24 +231,23 @@ export default function ProfileOverviewScreen({ navigation, onClose, onSignOut, 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar barStyle={theme.statusBar} backgroundColor="transparent" translucent />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: wideLayout ? 28 : 20, paddingTop: 8, paddingBottom: wideLayout ? 28 : 0, width: '100%', maxWidth: wideLayout ? 1180 : undefined, alignSelf: 'center' }} showsVerticalScrollIndicator={false}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22 }}>
-          <TouchableOpacity onPress={handleBack} accessibilityRole="button" accessibilityLabel="Go back" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="chevron-back" size={20} color={theme.textPrimary} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: wideLayout ? 28 : 20, paddingTop: 8, paddingBottom: 32, width: '100%', maxWidth: wideLayout ? 1180 : undefined, alignSelf: 'center' }} showsVerticalScrollIndicator={false}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+          <TouchableOpacity onPress={handleBack} accessibilityRole="button" accessibilityLabel="Go back" style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: theme.subtleSurface, borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="arrow-back" size={19} color={theme.textPrimary} />
           </TouchableOpacity>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <TouchableOpacity onPress={handleShareProfile} accessibilityRole="button" accessibilityLabel="Share profile" style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="share-outline" size={19} color={theme.textPrimary} /></TouchableOpacity>
-          </View>
+          <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '600' }}>Profile</Text>
+          <View style={{ width: 38 }} />
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 18, gap: 16 }}>
-          <View style={{ width: 82, height: 82, borderRadius: 41, backgroundColor: isDarkMode ? '#3A292A' : '#FCE9E7', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            {avatarUrl ? <Image source={{ uri: avatarUrl }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: '#C83D38', fontSize: 26, fontWeight: '700' }}>{accountInitials}</Text>}
+          <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: theme.subtleSurface, borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {avatarUrl ? <Image source={{ uri: avatarUrl }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: theme.textPrimary, fontSize: 24, fontWeight: '700' }}>{accountInitials}</Text>}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={{ color: theme.textPrimary, fontSize: 25, fontWeight: '800' }}>{user?.name || 'Your profile'}</Text>
-            <Text numberOfLines={1} style={{ color: theme.textSecondary, fontSize: 15, marginTop: 4 }}>{user?.email || stageInfo?.title || 'Health profile'}</Text>
-            <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 5 }}>{cycleLogs.length} health {cycleLogs.length === 1 ? 'entry' : 'entries'}</Text>
+            <Text numberOfLines={1} style={{ color: theme.textPrimary, fontSize: 22, fontWeight: '700' }}>{user?.name || 'Your profile'}</Text>
+            <Text numberOfLines={1} style={{ color: theme.textSecondary, fontSize: 14, marginTop: 3 }}>{user?.email || stageInfo?.title || 'Health profile'}</Text>
+            <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 4 }}>{cycleLogs.length} health {cycleLogs.length === 1 ? 'entry' : 'entries'}</Text>
           </View>
         </View>
 
@@ -259,20 +255,20 @@ export default function ProfileOverviewScreen({ navigation, onClose, onSignOut, 
           {[
             { label: 'Edit profile', icon: 'create-outline', onPress: () => { setName(user?.name || ''); setPhone(user?.phone || ''); setShowAccountEditor(true); } },
             { label: 'Share profile', icon: 'share-outline', onPress: handleShareProfile },
-          ].map((action) => <TouchableOpacity key={action.label} onPress={action.onPress} accessibilityRole="button" style={{ flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 24, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder }}><Ionicons name={action.icon} size={17} color={theme.textPrimary} /><Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '700' }}>{action.label}</Text></TouchableOpacity>)}
+          ].map((action) => <TouchableOpacity key={action.label} onPress={action.onPress} accessibilityRole="button" style={{ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 9999, backgroundColor: theme.subtleSurface, borderWidth: 1, borderColor: theme.cardBorder }}><Ionicons name={action.icon} size={16} color={theme.textPrimary} /><Text style={{ color: theme.textPrimary, fontSize: 13, fontWeight: '600' }}>{action.label}</Text></TouchableOpacity>)}
         </View>
 
         <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: theme.divider, marginHorizontal: -20, paddingHorizontal: 8, marginBottom: 20 }}>
           {profileTabs.map((tab) => {
             const selected = activeProfileTab === tab.id;
-            return <TouchableOpacity key={tab.id} onPress={() => setActiveProfileTab(tab.id)} accessibilityRole="tab" accessibilityState={{ selected }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 10, paddingBottom: 11, borderBottomWidth: 3, borderBottomColor: selected ? '#E84432' : 'transparent' }}>
-              <Ionicons name={tab.icon} size={21} color={selected ? theme.textPrimary : theme.textMuted} />
-              <Text style={{ color: selected ? theme.textPrimary : theme.textSecondary, fontSize: 12, fontWeight: '700', marginTop: 4 }}>{tab.label}</Text>
+            return <TouchableOpacity key={tab.id} onPress={() => setActiveProfileTab(tab.id)} accessibilityRole="tab" accessibilityState={{ selected }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 10, paddingBottom: 11, borderBottomWidth: 2, borderBottomColor: selected ? colors.primary : 'transparent' }}>
+              <Ionicons name={tab.icon} size={19} color={selected ? theme.textPrimary : theme.textMuted} />
+              <Text style={{ color: selected ? theme.textPrimary : theme.textSecondary, fontSize: 12, fontWeight: selected ? '700' : '600', marginTop: 4 }}>{tab.label}</Text>
             </TouchableOpacity>;
           })}
         </View>
 
-        {activeProfileTab === 'progress' && <View style={{ gap: 10 }}>
+        {activeProfileTab === 'progress' && <View style={{ gap: 12 }}>
           <ProfileHealthChart
             cycleLogs={cycleLogs}
             cycleLength={cycleLengthValue}
@@ -281,122 +277,67 @@ export default function ProfileOverviewScreen({ navigation, onClose, onSignOut, 
             isDarkMode={isDarkMode}
           />
           <View style={{ flexDirection: wideLayout ? 'row' : 'column', alignItems: 'stretch', gap: 12 }}>
-            <TouchableOpacity onPress={openHealthEditor} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Manage tracking and care modes" style={{ flex: 1, backgroundColor: theme.card, borderRadius: 22, borderWidth: 1, borderColor: theme.cardBorder, padding: 16 }}>
-              <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: '800' }}>Tracking &amp; care</Text>
+            <TouchableOpacity onPress={openHealthEditor} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Manage tracking and care modes" style={{ flex: 1, backgroundColor: theme.card, borderRadius: 18, borderWidth: 1, borderColor: theme.cardBorder, padding: 16 }}>
+              <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '700' }}>Tracking &amp; care</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: isDarkMode ? '#3A292A' : '#FFF1EF', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Ionicons name={stageInfo?.icon || 'heart-outline'} size={19} color="#D84440" /></View>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: theme.subtleSurface, borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Ionicons name={stageInfo?.icon || 'heart-outline'} size={18} color={colors.primary} /></View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '700' }}>{stageInfo?.title || 'Care mode not set'}</Text>
-                  <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 4 }}>{(stage === 'cycle' || stage === 'ttc') ? `${profile.cycleLength || cycleLengthValue} day cycle · ${profile.periodDuration || periodDurationValue} day period` : stageInfo ? 'Personalized health guidance' : 'Choose what you want support with'}</Text>
+                  <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '600' }}>{stageInfo?.title || 'Care mode not set'}</Text>
+                  <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 3 }}>{(stage === 'cycle' || stage === 'ttc') ? `${profile.cycleLength || cycleLengthValue} day cycle · ${profile.periodDuration || periodDurationValue} day period` : stageInfo ? 'Personalized health guidance' : 'Choose what you want support with'}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
               </View>
-              <Text style={{ color: '#D84440', fontSize: 12, fontWeight: '700', marginLeft: 50, marginTop: 10 }}>Change mode or details</Text>
-              <Text style={{ color: theme.textMuted, fontSize: 10, lineHeight: 14, marginTop: 8 }}>Cycle details are personal estimates and can be updated anytime.</Text>
+              <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600', marginLeft: 50, marginTop: 10 }}>Change mode or details</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => setShowStreakDetails(true)} activeOpacity={0.82} accessibilityRole="button" accessibilityLabel="View health check-in streak" style={{ flex: 1, padding: 16, borderRadius: 22, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder }}>
+            <TouchableOpacity onPress={() => setShowStreakDetails(true)} activeOpacity={0.82} accessibilityRole="button" accessibilityLabel="View health check-in streak" style={{ flex: 1, padding: 16, borderRadius: 18, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: '800' }}>Streak</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: theme.textSecondary, fontSize: 13 }}>This month</Text><Ionicons name="chevron-forward" size={17} color={theme.textMuted} /></View>
+                <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '700' }}>Streak</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: theme.textSecondary, fontSize: 12 }}>This month</Text><Ionicons name="chevron-forward" size={16} color={theme.textMuted} /></View>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10 }}>
                 <View style={{ width: '38%', alignItems: 'center' }}>
-                  <Ionicons name="flame" size={58} color="#D84440" />
-                  <Text style={{ color: '#D84440', fontSize: 21, lineHeight: 24, fontWeight: '900' }}>{streakData.weeksInRow || 0}</Text>
-                  <Text style={{ color: '#D84440', fontSize: 15, fontWeight: '800' }}>{(streakData.weeksInRow || 0) === 1 ? 'Week' : 'Weeks'}</Text>
+                  <Ionicons name="flame" size={44} color={colors.primary} />
+                  <Text style={{ color: theme.textPrimary, fontSize: 20, lineHeight: 24, fontWeight: '700', marginTop: 2 }}>{streakData.weeksInRow || 0}</Text>
+                  <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: '600' }}>{(streakData.weeksInRow || 0) === 1 ? 'Week' : 'Weeks'}</Text>
                 </View>
                 <View style={{ width: '58%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignContent: 'center', gap: 7 }}>
-                  {monthCalendar.map((day) => <View key={day.dateStr} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: day.completed ? (isDarkMode ? '#FFFFFF' : '#D84440') : day.inMonth ? theme.subtleSurface : 'transparent', borderWidth: day.today && !day.completed ? 1.5 : 0, borderColor: isDarkMode ? '#FFFFFF' : '#D84440' }} />)}
+                  {monthCalendar.map((day) => <View key={day.dateStr} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: day.completed ? (isDarkMode ? '#FFFFFF' : colors.primary) : day.inMonth ? theme.subtleSurface : 'transparent', borderWidth: day.today && !day.completed ? 1.5 : 0, borderColor: isDarkMode ? '#FFFFFF' : colors.primary }} />)}
                 </View>
               </View>
             </TouchableOpacity>
           </View>
 
-          <View style={{ position: 'relative', marginHorizontal: -20, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 20, overflow: 'hidden' }}>
-            <LinearGradient colors={isDarkMode ? ['transparent', 'rgba(216,68,64,0.08)', 'rgba(216,68,64,0.40)'] : ['transparent', 'rgba(216,68,64,0.03)', 'rgba(216,68,64,0.12)']} locations={[0, 0.48, 1]} start={{ x: 0.5, y: 0 }} end={{ x: 0, y: 1 }} style={{ position: 'absolute', left: -150, bottom: -160, width: 440, height: 440, borderRadius: 240 }} pointerEvents="none" />
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: premiumCardBackground, borderWidth: 1, borderColor: premiumCardBorder, alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}><Ionicons name="lock-closed-outline" size={19} color={theme.textPrimary} /></View>
-            <Text style={{ color: theme.textPrimary, fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.4 }}>Unlock your full potential.</Text>
-            <Text style={{ color: theme.textPrimary, fontSize: 15, lineHeight: 21, marginTop: 8, marginBottom: 16 }}>Track your progress and reach your goals with subscription features.</Text>
-
-            <TouchableOpacity onPress={() => setActiveProfileTab('more')} activeOpacity={0.84} accessibilityRole="button" accessibilityLabel="Explore Red Apple Premium" style={{ padding: 14, borderRadius: 22, backgroundColor: premiumCardBackground, borderWidth: 1, borderColor: premiumCardBorder }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View style={{ flex: 1, paddingRight: 12 }}>
-                  <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: '800' }}>Personalized Health Insights</Text>
-                  <Text style={{ color: theme.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 5 }}>Get a clearer picture of your health journey with Premium.</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />
-              </View>
-              <View style={{ height: 1, backgroundColor: premiumDivider, marginVertical: 11 }} />
-              {[
-                { title: 'Cycle & fertility patterns', detail: 'Personalized', icon: 'analytics-outline', secondary: false },
-                { title: 'Unlimited Dr. Red', detail: 'Premium', icon: 'sparkles-outline', secondary: true },
-              ].map((feature, index) => <View key={feature.title} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 7, borderBottomWidth: index === 1 ? 0 : 1, borderBottomColor: premiumDivider, opacity: feature.secondary ? 0.62 : 1 }}>
-                <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: isDarkMode ? '#362022' : '#FCE9E7', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Ionicons name={feature.icon} size={19} color="#D84440" /></View>
-                <View style={{ flex: 1 }}><Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '800' }}>{feature.title}</Text><Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>{feature.secondary ? 'AI health support when you need it' : 'Insights based on your logged health data'}</Text></View>
-                <View style={{ paddingHorizontal: 9, paddingVertical: 5, borderRadius: 6, backgroundColor: feature.secondary ? theme.subtleSurface : (isDarkMode ? 'rgba(216,68,64,0.20)' : '#FCE9E7') }}><Text style={{ color: feature.secondary ? theme.textSecondary : '#D84440', fontSize: 11, fontWeight: '800' }}>{feature.detail}</Text></View>
-              </View>)}
-            </TouchableOpacity>
-
-            <Text style={{ color: theme.textPrimary, fontSize: 18, fontWeight: '800', marginTop: 20, marginBottom: 9 }}>Health milestones</Text>
-            <TouchableOpacity onPress={() => setActiveProfileTab('activity')} activeOpacity={0.82} style={{ padding: 14, borderRadius: 20, backgroundColor: premiumCardBackground, borderWidth: 1, borderColor: premiumCardBorder }}>
-              <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '800', marginBottom: 9 }}>Your check-ins</Text>
-              {[
-                { title: `${cycleLogs.length} health ${cycleLogs.length === 1 ? 'entry' : 'entries'}`, detail: 'Cycle and symptom history', icon: 'heart-outline' },
-                { title: `${streakData.longestAppStreak || 0}-day best streak`, detail: 'Your longest check-in streak', icon: 'flame-outline' },
-              ].map((item) => <View key={item.title} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 5 }}>
-                <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: isDarkMode ? '#33251B' : '#FCE9E7', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Ionicons name={item.icon} size={19} color="#D84440" /></View>
-                <View style={{ flex: 1 }}><Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '800' }}>{item.title}</Text><Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 2 }}>{item.detail}</Text></View>
-                <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />
-              </View>)}
-            </TouchableOpacity>
-
-            <View style={{ flexDirection: wideLayout ? 'row' : 'column', gap: 12, marginTop: 12 }}>
-              <TouchableOpacity onPress={openHealthEditor} activeOpacity={0.82} style={{ flex: 1, minHeight: 145, padding: 14, borderRadius: 20, backgroundColor: premiumCardBackground, borderWidth: 1, borderColor: premiumCardBorder }}>
-                <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800' }}>Care goals</Text>
-                <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 4, borderColor: theme.cardBorder, borderTopColor: '#D84440', alignItems: 'center', justifyContent: 'center', marginTop: 12 }}><Ionicons name="heart-outline" size={18} color={theme.textPrimary} /></View>
-                <Text style={{ color: theme.textSecondary, fontSize: 14, marginTop: 8 }}>{stageInfo?.title || 'Choose a care mode'}</Text>
-                <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 5 }}>Your health focus</Text>
-                <Ionicons name="chevron-forward" size={19} color={theme.textSecondary} style={{ position: 'absolute', bottom: 16, right: 16 }} />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setShowStreakDetails(true)} activeOpacity={0.82} style={{ flex: 1, minHeight: 145, padding: 14, borderRadius: 20, backgroundColor: premiumCardBackground, borderWidth: 1, borderColor: premiumCardBorder }}>
-                <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800' }}>Check-in rhythm</Text>
-                <Text style={{ color: '#D84440', fontSize: 23, fontWeight: '900', marginTop: 14 }}>{streakData.daysThisYear || 0}</Text>
-                <Text style={{ color: theme.textSecondary, fontSize: 13 }}>days logged this year</Text>
-                <Text style={{ color: theme.textMuted, fontSize: 11, marginTop: 9 }}>{streakData.weeksInRow || 0} {streakData.weeksInRow === 1 ? 'week' : 'weeks'} in a row</Text>
-                <Ionicons name="chevron-forward" size={19} color={theme.textSecondary} style={{ position: 'absolute', bottom: 16, right: 16 }} />
-              </TouchableOpacity>
+          <TouchableOpacity onPress={() => setActiveProfileTab('activity')} activeOpacity={0.82} style={{ padding: 16, borderRadius: 18, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '700' }}>Check-in rhythm</Text>
+              <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
             </View>
-
-            <TouchableOpacity onPress={() => setActiveProfileTab('activity')} activeOpacity={0.82} style={{ marginTop: 10, padding: 14, borderRadius: 20, backgroundColor: premiumCardBackground, borderWidth: 1, borderColor: premiumCardBorder }}>
-              <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800' }}>Health log</Text>
-              <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 10 }}>{new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · {cycleLogs.length} entries</Text>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 11 }}>
-                {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => {
-                  const activeDay = (streakData.weeklyDays || []).find((item) => item.index === index)?.isCompleted;
-                  return <View key={`${day}-${index}`} style={{ alignItems: 'center', gap: 6 }}><Text style={{ color: theme.textMuted, fontSize: 11 }}>{day}</Text><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: activeDay ? (isDarkMode ? '#586D42' : '#DCEBD6') : theme.subtleSurface, alignItems: 'center', justifyContent: 'center' }}>{activeDay && <Ionicons name="checkmark" size={10} color={isDarkMode ? '#FFFFFF' : '#355C36'} />}</View></View>;
-                })}
-              </View>
-              <Ionicons name="chevron-forward" size={19} color={theme.textSecondary} style={{ position: 'absolute', bottom: 16, right: 16 }} />
-            </TouchableOpacity>
-
-            <TouchableOpacity onPress={() => setActiveProfileTab('more')} activeOpacity={0.84} accessibilityRole="button" style={{ marginTop: 14, minHeight: 48, borderRadius: 24, backgroundColor: '#D84440', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>Explore Premium plans</Text>
-            </TouchableOpacity>
-
-            <View style={{ marginTop: 22, padding: 16, borderRadius: 22, backgroundColor: premiumCardBackground, borderWidth: 1, borderColor: premiumCardBorder }}>
-              <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: '800' }}>Data sources</Text>
-              <Text style={{ color: theme.textSecondary, fontSize: 12, lineHeight: 18, marginTop: 7 }}>Your health activity is based on the information you choose to log in Red Apple.</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}>
-                <Ionicons name="phone-portrait-outline" size={21} color={theme.textPrimary} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '700' }}>Red Apple</Text>
-                  <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 3 }}>Cycle and symptom entries</Text>
-                </View>
-              </View>
-              <TouchableOpacity onPress={() => setActiveProfileTab('more')} activeOpacity={0.8} style={{ alignSelf: 'flex-end', marginTop: 14 }}><Text style={{ color: '#D84440', fontSize: 13, fontWeight: '800' }}>Manage health data</Text></TouchableOpacity>
+            <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 4 }}>
+              {streakData.daysThisYear || 0} days logged this year · {streakData.longestAppStreak || 0}-day best streak
+            </Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 }}>
+              {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => {
+                const activeDay = (streakData.weeklyDays || []).find((item) => item.index === index)?.isCompleted;
+                return (
+                  <View key={`${day}-${index}`} style={{ alignItems: 'center', gap: 6 }}>
+                    <Text style={{ color: theme.textMuted, fontSize: 11 }}>{day}</Text>
+                    <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: activeDay ? colors.primary : theme.subtleSurface, borderWidth: activeDay ? 0 : 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' }}>
+                      {activeDay && <Ionicons name="checkmark" size={11} color="#FFFFFF" />}
+                    </View>
+                  </View>
+                );
+              })}
             </View>
-          </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={() => setActiveProfileTab('more')} activeOpacity={0.8} style={{ padding: 16, borderRadius: 18, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '700' }}>Data &amp; privacy</Text>
+              <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 3 }}>Manage your health entries and account preferences</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
+          </TouchableOpacity>
         </View>}
 
         {activeProfileTab === 'activity' && <View style={{ gap: 12 }}>
@@ -462,25 +403,25 @@ export default function ProfileOverviewScreen({ navigation, onClose, onSignOut, 
               {HEALTH_STAGES.map((item) => {
                 const selected = selectedStage === item.id;
                 return (
-                  <TouchableOpacity key={item.id} onPress={() => setSelectedStage(item.id)} activeOpacity={0.85} accessibilityRole="radio" accessibilityState={{ selected }} style={{ width: item.fullWidth ? '100%' : '48.5%', minHeight: item.fullWidth ? 82 : 132, padding: 16, borderRadius: 24, justifyContent: 'space-between', backgroundColor: selected ? (isDarkMode ? '#263C35' : '#EAF1EF') : theme.inputBg, borderWidth: 1, borderColor: selected ? (isDarkMode ? '#6B9D8C' : '#173D36') : theme.inputBorder }}>
+                  <TouchableOpacity key={item.id} onPress={() => setSelectedStage(item.id)} activeOpacity={0.85} accessibilityRole="radio" accessibilityState={{ selected }} style={{ width: item.fullWidth ? '100%' : '48.5%', minHeight: item.fullWidth ? 82 : 132, padding: 16, borderRadius: 20, justifyContent: 'space-between', backgroundColor: selected ? (isDarkMode ? 'rgba(220, 38, 38, 0.14)' : '#FEF2F2') : theme.inputBg, borderWidth: 1, borderColor: selected ? colors.primary : theme.inputBorder }}>
                     {item.fullWidth ? (
                       <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%' }}>
-                        <Ionicons name={item.icon} size={25} color={selected ? (isDarkMode ? '#A8D0C3' : '#173D36') : theme.textSecondary} />
+                        <Ionicons name={item.icon} size={24} color={selected ? colors.primary : theme.textSecondary} />
                         <View style={{ flex: 1, marginLeft: 12, marginRight: 8 }}>
-                          <Text style={{ color: selected ? (isDarkMode ? '#C4DED5' : '#173D36') : theme.textPrimary, fontSize: 14, lineHeight: 19, fontWeight: '700' }}>{item.cardTitle}</Text>
-                          <Text style={{ color: selected ? (isDarkMode ? '#A8C8BC' : '#365B52') : theme.textSecondary, fontSize: 12, lineHeight: 16, marginTop: 3 }}>{item.subtitle}</Text>
+                          <Text style={{ color: theme.textPrimary, fontSize: 14, lineHeight: 19, fontWeight: '700' }}>{item.cardTitle}</Text>
+                          <Text style={{ color: theme.textSecondary, fontSize: 12, lineHeight: 16, marginTop: 3 }}>{item.subtitle}</Text>
                         </View>
-                        {selected && <Ionicons name="checkmark-circle" size={20} color={isDarkMode ? '#A8D0C3' : '#173D36'} />}
+                        {selected && <Ionicons name="checkmark-circle" size={20} color={colors.primary} />}
                       </View>
                     ) : (
                       <>
                         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                          <Ionicons name={item.icon} size={28} color={selected ? (isDarkMode ? '#A8D0C3' : '#173D36') : theme.textSecondary} />
-                          {selected && <Ionicons name="checkmark-circle" size={20} color={isDarkMode ? '#A8D0C3' : '#173D36'} />}
+                          <Ionicons name={item.icon} size={26} color={selected ? colors.primary : theme.textSecondary} />
+                          {selected && <Ionicons name="checkmark-circle" size={20} color={colors.primary} />}
                         </View>
                         <View>
-                          <Text style={{ color: selected ? (isDarkMode ? '#C4DED5' : '#173D36') : theme.textPrimary, fontSize: 14, lineHeight: 19, fontWeight: '700' }} numberOfLines={2}>{item.cardTitle}</Text>
-                          <Text style={{ color: selected ? (isDarkMode ? '#A8C8BC' : '#365B52') : theme.textSecondary, fontSize: 12, lineHeight: 16, marginTop: 3 }} numberOfLines={2}>{item.subtitle}</Text>
+                          <Text style={{ color: theme.textPrimary, fontSize: 14, lineHeight: 19, fontWeight: '700' }} numberOfLines={2}>{item.cardTitle}</Text>
+                          <Text style={{ color: theme.textSecondary, fontSize: 12, lineHeight: 16, marginTop: 3 }} numberOfLines={2}>{item.subtitle}</Text>
                         </View>
                       </>
                     )}
