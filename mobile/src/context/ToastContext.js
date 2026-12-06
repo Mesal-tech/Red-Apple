@@ -138,7 +138,7 @@ export function ToastProvider({ children }) {
   const config = toast ? getToastConfig(toast.type) : getToastConfig('error');
 
   return (
-    <ToastContext.Provider value={{ showToast, showError, showSuccess, showInfo, hideToast }}>
+    <ToastContext.Provider value={{ showToast, showError, showSuccess, showInfo, hideToast, toast }}>
       {children}
 
       {toast && (

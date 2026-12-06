@@ -421,7 +421,9 @@ export const cycleService = {
       isPeriodDay: newLog.isDailyCheckIn ? Boolean(existingLog.isPeriodDay) : newLog.isPeriodDay,
       flowIntensity: newLog.isDailyCheckIn ? (existingLog.flowIntensity || 'None') : newLog.flowIntensity,
       basalTemperature: newLog.isDailyCheckIn ? (existingLog.basalTemperature ?? null) : (logData.basalTemperature ?? existingLog.basalTemperature ?? null),
-      symptoms: newLog.isDailyCheckIn ? (existingLog.symptoms || []) : (logData.symptoms ?? existingLog.symptoms ?? []),
+      symptoms: newLog.isDailyCheckIn
+        ? Array.from(new Set([...(existingLog.symptoms || []), ...(newLog.symptoms || [])]))
+        : (logData.symptoms ?? existingLog.symptoms ?? []),
       notes: mergeCycleEntryNotes(existingLog.notes, newLog.notes, newLog.isDailyCheckIn),
     } : newLog;
 

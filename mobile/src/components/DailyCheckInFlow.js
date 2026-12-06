@@ -3,9 +3,11 @@ import {
   ActivityIndicator,
   Animated,
   Easing,
+  Image,
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StatusBar,
   Text,
   TouchableOpacity,
@@ -16,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
+import { useToast } from '../context/ToastContext';
 import { colors } from '../theme/colors';
 import cycleService from '../services/cycleService';
 import streakService from '../services/streakService';
@@ -51,11 +54,16 @@ function triggerNotificationHaptic(type = 'success') {
 }
 
 const FOCUS_OPTIONS = [
-  ['Work', 'briefcase-outline'], ['Relaxing', 'sunny-outline'], ['Learning', 'school-outline'],
-  ['Fitness', 'fitness-outline'], ['Family', 'home-outline'], ['Friends', 'people-outline'],
-  ['Reading', 'book-outline'], ['Cleaning', 'sparkles-outline'], ['Time Alone', 'walk-outline'],
-  ['Pets', 'paw-outline'], ['Music', 'musical-notes-outline'], ['Good Meal', 'restaurant-outline'],
-  ['Nature', 'leaf-outline'], ['Connection', 'chatbubbles-outline'], ['Rest', 'moon-outline'],
+  ['Cramps', 'pulse-outline'], ['Bloating', 'ellipse-outline'], ['Headache', 'flash-outline'],
+  ['Breast tenderness', 'heart-outline'], ['Fatigue', 'battery-half-outline'], ['Mood changes', 'happy-outline'],
+  ['Spotting', 'water-outline'], ['Sleep changes', 'moon-outline'], ['Back pain', 'body-outline'],
+  ['Acne', 'sparkles-outline'], ['Appetite changes', 'restaurant-outline'], ['Discharge changes', 'water-outline'],
+  ['Pelvic discomfort', 'fitness-outline'], ['Tenderness', 'hand-left-outline'], ['Other changes', 'add-circle-outline'],
+  ['Nausea', 'medical-outline'], ['Constipation', 'body-outline'], ['Diarrhea', 'water-outline'],
+  ['Food cravings', 'fast-food-outline'], ['Hot flashes', 'sunny-outline'], ['Night sweats', 'moon-outline'],
+  ['Vaginal dryness', 'water-outline'], ['Irregular bleeding', 'water-outline'], ['Irritability', 'flash-outline'],
+  ['Anxiety', 'heart-outline'], ['Low mood', 'sad-outline'], ['Brain fog', 'cloud-outline'],
+  ['Libido changes', 'heart-outline'], ['Urinary changes', 'water-outline'], ['Joint aches', 'body-outline'],
 ];
 
 const MOODS = [
@@ -148,7 +156,7 @@ function ValueSlider({ value, onChange, minColor, trackColor, thumbColor }) {
   );
 }
 
-function TriangularEnergySlider({ value, onChange, minColor, trackColor, thumbColor, thumbBorderColor }) {
+function TriangularEnergySlider({ value, onChange, onInteractionComplete, minColor, trackColor, thumbColor, thumbBorderColor, minLabel = 'Not at all', maxLabel = 'Very' }) {
   const [width, setWidth] = useState(0);
   const thumbScale = useRef(new Animated.Value(1)).current;
   const lastStepRef = useRef(Math.round(value / 5));
@@ -242,7 +250,10 @@ function TriangularEnergySlider({ value, onChange, minColor, trackColor, thumbCo
           const x = event.nativeEvent.pageX - sliderLeftRef.current;
           setFromX(x, false);
         }}
-        onResponderRelease={() => animateThumb(1)}
+        onResponderRelease={() => {
+          animateThumb(1);
+          onInteractionComplete?.();
+        }}
         onResponderTerminate={() => animateThumb(1)}
         style={{ height: 56, justifyContent: 'center', marginTop: 28 }}
       >
@@ -274,8 +285,8 @@ function TriangularEnergySlider({ value, onChange, minColor, trackColor, thumbCo
         />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 }}>
-        <Text style={{ color: trackColor, fontSize: 14 }}>Not at all</Text>
-        <Text style={{ color: trackColor, fontSize: 14 }}>Very</Text>
+        <Text style={{ color: trackColor, fontSize: 14 }}>{minLabel}</Text>
+        <Text style={{ color: trackColor, fontSize: 14 }}>{maxLabel}</Text>
       </View>
     </>
   );
@@ -401,23 +412,33 @@ function FocusOptionChip({ label, icon, selected, canSelectMore, circleSize, pal
 
 export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
   const { isDarkMode, theme } = useTheme();
+  const { showError, hideToast, toast } = useToast();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [step, setStep] = useState(0);
   const [mood, setMood] = useState(null);
   const [energy, setEnergy] = useState(50);
   const [focus, setFocus] = useState([]);
-  const [productivity, setProductivity] = useState(50);
-  const [motivation, setMotivation] = useState(50);
+  const [symptomImpact, setSymptomImpact] = useState(50);
+  const [reproductiveSupport, setReproductiveSupport] = useState(50);
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState('');
   const [streak, setStreak] = useState(null);
   const [weeklyDays, setWeeklyDays] = useState([]);
+  const [showWelcome, setShowWelcome] = useState(true);
+  const [showResponseMessage, setShowResponseMessage] = useState(false);
 
   const stepAnim = useRef(new Animated.Value(1)).current;
   const stepTranslateX = useRef(new Animated.Value(0)).current;
+  const questionTranslateY = useRef(new Animated.Value(0)).current;
+  const questionScale = useRef(new Animated.Value(1)).current;
+  const questionOpacity = useRef(new Animated.Value(1)).current;
+  const promptDetailsOpacity = useRef(new Animated.Value(1)).current;
+  const toastTranslateY = useRef(new Animated.Value(-100)).current;
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+  const questionPromptRef = useRef(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const isTransitioningRef = useRef(false);
+  const answeredStepRef = useRef(null);
 
   useEffect(() => {
     Animated.timing(progressAnim, {
@@ -449,6 +470,20 @@ export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
     }
   }, [visible, stepAnim, stepTranslateX]);
 
+  useEffect(() => {
+    if (!toast) {
+      toastTranslateY.setValue(-100);
+      toastOpacity.setValue(0);
+      return;
+    }
+    toastTranslateY.setValue(-100);
+    toastOpacity.setValue(0);
+    Animated.parallel([
+      Animated.spring(toastTranslateY, { toValue: 0, friction: 6.5, tension: 70, useNativeDriver: true }),
+      Animated.timing(toastOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+    ]).start();
+  }, [toast?.id, toastTranslateY, toastOpacity]);
+
   const palette = useMemo(() => ({
     page: isDarkMode ? '#000000' : theme.background,
     ink: theme.textPrimary,
@@ -463,17 +498,27 @@ export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
     isTransitioningRef.current = false;
     stepAnim.setValue(1);
     stepTranslateX.setValue(0);
+    answeredStepRef.current = null;
+    questionTranslateY.stopAnimation();
+    questionScale.stopAnimation();
+    questionOpacity.stopAnimation();
+    promptDetailsOpacity.stopAnimation();
+    questionTranslateY.setValue(0);
+    questionScale.setValue(1);
+    questionOpacity.setValue(1);
+    promptDetailsOpacity.setValue(1);
+    setShowResponseMessage(false);
     progressAnim.setValue(0);
     setStep(0);
     setMood(null);
     setEnergy(50);
     setFocus([]);
-    setProductivity(50);
-    setMotivation(50);
+    setSymptomImpact(50);
+    setReproductiveSupport(50);
     setSaving(false);
-    setSaveError('');
     setStreak(null);
     setWeeklyDays([]);
+    setShowWelcome(true);
     onClose?.();
   };
 
@@ -481,33 +526,32 @@ export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
     if (isTransitioningRef.current || nextStep === step) return;
     const direction = nextStep > step ? 1 : -1;
     isTransitioningRef.current = true;
-
-    Animated.parallel([
-      Animated.timing(stepAnim, {
-        toValue: 0,
-        duration: 95,
-        easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(stepTranslateX, {
-        toValue: -26 * direction,
-        duration: 95,
-        easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      stepTranslateX.setValue(28 * direction);
-      setStep(nextStep);
+    stepAnim.stopAnimation();
+    stepTranslateX.stopAnimation();
+    questionTranslateY.stopAnimation();
+    questionScale.stopAnimation();
+    questionOpacity.stopAnimation();
+    promptDetailsOpacity.stopAnimation();
+    setShowResponseMessage(false);
+    answeredStepRef.current = null;
+    stepAnim.setValue(0);
+    stepTranslateX.setValue(28 * direction);
+    questionTranslateY.setValue(0);
+    questionScale.setValue(1);
+    questionOpacity.setValue(1);
+    promptDetailsOpacity.setValue(1);
+    setStep(nextStep);
+    requestAnimationFrame(() => {
       Animated.parallel([
         Animated.timing(stepAnim, {
           toValue: 1,
-          duration: 210,
+          duration: 260,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(stepTranslateX, {
           toValue: 0,
-          duration: 210,
+          duration: 260,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
@@ -517,19 +561,66 @@ export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
     });
   };
 
+  const markQuestionAnswered = () => {
+    if (answeredStepRef.current === step) return;
+    answeredStepRef.current = step;
+    setShowResponseMessage(false);
+    const animatePrompt = (currentY, promptHeight = 0) => {
+      const targetY = Math.max(insets.top, 16) + 42 + 10;
+      const travel = Math.min(0, targetY - currentY - (1 - 0.62) * promptHeight / 2);
+      Animated.parallel([
+        Animated.timing(questionTranslateY, {
+          toValue: travel,
+          duration: 680,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(questionScale, {
+          toValue: 0.62,
+          duration: 680,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(questionOpacity, {
+          toValue: 0.78,
+          duration: 680,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(promptDetailsOpacity, {
+          toValue: 0,
+          duration: 320,
+          delay: 120,
+          useNativeDriver: true,
+        }),
+      ]).start(({ finished }) => {
+        if (finished && answeredStepRef.current === step) setShowResponseMessage(true);
+      });
+    };
+    if (questionPromptRef.current?.measureInWindow) {
+      questionPromptRef.current.measureInWindow((_x, y, _width, promptHeight) => animatePrompt(y, promptHeight));
+    } else {
+      animatePrompt(height * 0.42);
+    }
+  };
+
+  const questionMotionStyle = {
+    opacity: questionOpacity,
+    transform: [{ translateY: questionTranslateY }, { scale: questionScale }],
+  };
+
   const finish = async () => {
     if (saving || !mood) return;
     triggerImpactHaptic('medium');
     setSaving(true);
-    setSaveError('');
     const notes = [
       `Energy: ${energy}/100`,
-      `Today's focus: ${focus.join(', ') || 'Not selected'}`,
-      `Productivity: ${productivity}/100`,
-      `Motivation: ${motivation}/100`,
+      `Symptoms noticed: ${focus.join(', ') || 'None selected'}`,
+      `Symptom impact: ${symptomImpact}/100`,
+      `Reproductive health support: ${reproductiveSupport}/100`,
     ].join('\n');
     try {
-      await cycleService.logCycleSymptom({ feeling: mood, notes: `[DAILY_CHECK_IN]\n${notes}`, symptoms: [], isDailyCheckIn: true });
+      await cycleService.logCycleSymptom({ feeling: mood, notes: `[DAILY_CHECK_IN]\n${notes}`, symptoms: focus, isDailyCheckIn: true });
       const streakData = await streakService.getStreakData();
       setStreak(streakData?.appStreak || 1);
       setWeeklyDays(streakData?.weeklyDays || []);
@@ -538,7 +629,7 @@ export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
       transitionToStep(5);
     } catch (_) {
       triggerNotificationHaptic('warning');
-      setSaveError('We couldn’t save your check-in. Please try again.');
+      showError('We couldn’t save your check-in. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -574,52 +665,108 @@ export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
 
   const renderQuestion = () => {
     if (step === 0) {
+      const moodOptions = (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginTop: 48 }}>
+          {MOODS.map((item) => {
+            const selected = mood === item.label;
+            return (
+              <TouchableOpacity
+                key={item.label}
+                onPress={() => {
+                  triggerImpactHaptic('medium');
+                  setMood(item.label);
+                  markQuestionAnswered();
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={item.label}
+                style={{ width: Math.min((width - 80) / 5, 62), height: Math.min((width - 80) / 5, 62), borderRadius: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? palette.brand : palette.card, borderWidth: selected ? 0 : 1, borderColor: selected ? palette.brand : palette.track }}
+              >
+                <Ionicons name={item.icon} size={26} color={selected ? '#FFFFFF' : palette.ink} />
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      );
       return (
-        <View style={{ alignItems: 'center', width: '100%' }}>
-          <Text style={{ color: palette.subdued, fontSize: 31, lineHeight: 40, textAlign: 'center' }}>How are you</Text>
-          <Text style={{ color: palette.ink, fontSize: 34, lineHeight: 43, fontWeight: '800', textAlign: 'center' }}>feeling?</Text>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginTop: 48 }}>
-            {MOODS.map((item) => {
-              const selected = mood === item.label;
-              return (
-                <TouchableOpacity
-                  key={item.label}
-                  onPress={() => {
-                    triggerImpactHaptic('medium');
-                    setMood(item.label);
-                  }}
-                  accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={item.label} style={{ width: Math.min((width - 80) / 5, 62), height: Math.min((width - 80) / 5, 62), borderRadius: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? palette.brand : palette.card, borderWidth: selected ? 0 : 1, borderColor: selected ? palette.brand : palette.track }}>
-                  <Ionicons name={item.icon} size={26} color={selected ? '#FFFFFF' : palette.ink} />
-                </TouchableOpacity>
-              );
-            })}
+        <View style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' }}>
+          <Animated.View ref={questionPromptRef} style={[{ alignItems: 'center', width: '100%' }, questionMotionStyle]}>
+            <Text style={{ color: palette.ink, fontSize: 31, lineHeight: 40, fontWeight: '800', textAlign: 'center' }}>How are you feeling in your body and mood?</Text>
+            <Animated.View style={{ opacity: promptDetailsOpacity }}>
+              <Text style={{ color: palette.subdued, fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 12, maxWidth: 320 }}>Choose what feels closest today. There’s no right or wrong answer.</Text>
+            </Animated.View>
+          </Animated.View>
+          {showResponseMessage && <View style={{ position: 'absolute', top: '40%', left: 0, right: 0, alignItems: 'center' }}>
+            <Text style={{ color: palette.subdued, fontSize: 28, lineHeight: 36, textAlign: 'center' }}>I feel</Text>
+            <Text style={{ color: palette.ink, fontSize: 36, lineHeight: 46, fontWeight: '800', textAlign: 'center' }}>{mood || '...'}</Text>
+          </View>}
+          <View style={{ position: 'absolute', top: '60%', left: 0, right: 0 }}>
+            {moodOptions}
           </View>
         </View>
       );
     }
     if (step === 1 || step === 3 || step === 4) {
-      const question = step === 1 ? 'How much energy do you feel?' : step === 3 ? 'How productive do you feel?' : 'How motivated do you feel?';
-      const value = step === 1 ? energy : step === 3 ? productivity : motivation;
-      const update = step === 1 ? setEnergy : step === 3 ? setProductivity : setMotivation;
-      return (
-        <View style={{ width: '100%' }}>
+      const question = step === 1
+        ? 'How is your energy today?'
+        : step === 3
+          ? 'How much are any symptoms affecting your day?'
+          : 'Do you feel supported?';
+      const helper = step === 4 ? 'In caring for your reproductive health today.' : step === 3 ? 'Think about how your body feels, not what you got done.' : '';
+      const value = step === 1 ? energy : step === 3 ? symptomImpact : reproductiveSupport;
+      const update = step === 1 ? setEnergy : step === 3 ? setSymptomImpact : setReproductiveSupport;
+      const minLabel = step === 1 ? 'Low' : step === 3 ? 'Not at all' : 'Not supported';
+      const maxLabel = step === 1 ? 'High' : step === 3 ? 'A lot' : 'Very supported';
+      const setValue = (nextValue) => {
+        update(nextValue);
+      };
+      const response = step === 1
+        ? energy < 34 ? 'Your energy feels low today.' : energy > 66 ? 'You’re feeling energized today.' : 'Your energy feels steady today.'
+        : step === 3
+          ? symptomImpact < 34 ? 'Your symptoms are having little impact today.' : symptomImpact > 66 ? 'Your symptoms are affecting your day a lot.' : 'Your symptoms are having some impact today.'
+          : reproductiveSupport < 34 ? 'You could use more support with your health today.' : reproductiveSupport > 66 ? 'You feel well supported in your health today.' : 'You feel somewhat supported today.';
+      const showResponseIllustration = (step === 1 && energy > 66) || (step === 4 && reproductiveSupport > 66);
+      const questionHeading = (
+        <Animated.View ref={questionPromptRef} style={[{ width: '100%', alignItems: 'center' }, questionMotionStyle]}>
           <Text style={{ color: palette.ink, fontSize: 32, lineHeight: 42, fontWeight: '800', textAlign: 'center' }}>{question}</Text>
-          <TriangularEnergySlider
-            value={value}
-            onChange={update}
-            minColor={palette.brand}
-            trackColor={palette.track}
-            thumbColor={palette.brand}
-            thumbBorderColor={palette.page}
-          />
+          {!!helper && <Animated.View style={{ opacity: promptDetailsOpacity }}><Text style={{ color: palette.subdued, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 9 }}>{helper}</Text></Animated.View>}
+        </Animated.View>
+      );
+      return (
+        <View style={{ flex: 1, width: '100%', justifyContent: 'center' }}>
+          {questionHeading}
+          {showResponseMessage && <View style={{ position: 'absolute', top: showResponseIllustration ? '20%' : '38%', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 12 }}>
+            {showResponseIllustration && <Image source={require('../../assets/daily_checkin_illustration.png')} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 128, height: 128, marginBottom: 10 }} />}
+            <Text style={{ color: palette.ink, fontSize: 25, lineHeight: 34, fontWeight: '700', textAlign: 'center' }}>{response}</Text>
+          </View>}
+          <View style={{ width: '100%' }}>
+            <TriangularEnergySlider
+              value={value}
+              onChange={setValue}
+              onInteractionComplete={markQuestionAnswered}
+              minColor={palette.brand}
+              trackColor={palette.track}
+              thumbColor={palette.brand}
+              thumbBorderColor={palette.page}
+              minLabel={minLabel}
+              maxLabel={maxLabel}
+            />
+          </View>
         </View>
       );
     }
     return (
-      <View style={{ alignItems: 'center', width: '100%', maxHeight: height * 0.78 }}>
-        <Text style={{ color: palette.ink, fontSize: 26, lineHeight: 34, fontWeight: '800', textAlign: 'center' }}>What’s your main focus for today?</Text>
-        <Text style={{ color: palette.subdued, fontSize: 16, marginTop: 10, marginBottom: 28 }}>Pick up to 3.</Text>
-        <View style={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
+      <ScrollView
+        style={{ flex: 1, width: '100%' }}
+        contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingTop: Math.max(28, height * 0.045), paddingBottom: Math.max(insets.bottom, 16) + 92 }}
+        showsVerticalScrollIndicator
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={{ alignItems: 'center', width: '100%', marginBottom: 34 }}>
+          <Text style={{ color: palette.ink, fontSize: 26, lineHeight: 34, fontWeight: '800', textAlign: 'center' }}>What changes have you noticed today?</Text>
+          <Text style={{ color: palette.subdued, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 10, maxWidth: 340 }}>Select up to 3 symptoms or body changes. You can leave this blank.</Text>
+        </View>
+        <View style={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignContent: 'flex-start', columnGap: 8, rowGap: 20 }}>
           {FOCUS_OPTIONS.map(([label, icon]) => (
             <FocusOptionChip
               key={label}
@@ -633,7 +780,7 @@ export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
             />
           ))}
         </View>
-      </View>
+      </ScrollView>
     );
   };
 
@@ -641,7 +788,7 @@ export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
     <Modal visible={visible} animationType="slide" statusBarTranslucent onRequestClose={resetAndClose}>
       <View style={{ flex: 1, backgroundColor: palette.page }}>
         <StatusBar barStyle={theme.statusBar} backgroundColor={palette.page} translucent />
-        {step !== 5 && (
+        {step !== 5 && !showWelcome && (
           <View style={{ paddingTop: Math.max(insets.top, 16), paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', gap: 20 }}>
             <TouchableOpacity onPress={goBack} accessibilityRole="button" accessibilityLabel="Previous check-in question" style={{ width: 30, height: 42, justifyContent: 'center' }}>
               <Ionicons name="chevron-back" size={25} color={palette.ink} />
@@ -674,7 +821,7 @@ export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
           >
             <Text style={{ color: palette.subdued, fontSize: 12, fontWeight: '800', letterSpacing: 3, marginBottom: 12 }}>{streak || 1}-DAY STREAK</Text>
             <Text style={{ color: palette.ink, fontSize: 28, textAlign: 'center', lineHeight: 38 }}>You completed</Text>
-            <Text style={{ color: palette.ink, fontSize: 30, textAlign: 'center', lineHeight: 40, fontWeight: '800' }}>Daily Check-In!</Text>
+            <Text style={{ color: palette.ink, fontSize: 30, textAlign: 'center', lineHeight: 40, fontWeight: '800' }}>Wellbeing Check-In!</Text>
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 42 }}>
               {(weeklyDays.length ? weeklyDays : ['S', 'M', 'T', 'W', 'F', 'S', 'S'].map((dayLetter) => ({ dayLetter, isCompleted: false }))).map((item, index) => {
                 const done = typeof item === 'string' ? false : Boolean(item.isCompleted);
@@ -697,9 +844,42 @@ export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
               <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Save &amp; Finish</Text>
             </TouchableOpacity>
           </Animated.View>
+        ) : showWelcome ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30 }}>
+            <View style={{ alignItems: 'center', transform: [{ translateY: -24 }] }}>
+              <Image
+                source={require('../../assets/daily_checkin_illustration.png')}
+                resizeMode="contain"
+                accessibilityLabel="Illustration of a woman practicing self care"
+                style={{ width: Math.min(width * 0.7, 280), height: Math.min(width * 0.7, 280), marginBottom: 18 }}
+              />
+              <Text style={{ color: palette.ink, fontSize: 29, lineHeight: 38, textAlign: 'center', fontWeight: '500' }}>
+                {(() => {
+                  const hour = new Date().getHours();
+                  return hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+                })()}
+              </Text>
+              <Text style={{ color: palette.subdued, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 10, maxWidth: 300 }}>
+                Take a moment to check in with your body and mood.
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => {
+                triggerImpactHaptic('light');
+                setShowWelcome(false);
+              }}
+              activeOpacity={0.86}
+              accessibilityRole="button"
+              accessibilityLabel="Start your daily wellbeing check-in"
+              style={{ position: 'absolute', bottom: Math.max(insets.bottom, 16) + 20, left: 24, right: 24, minHeight: 60, borderRadius: 32, backgroundColor: palette.brand, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Start Check-In</Text>
+            </TouchableOpacity>
+          </View>
         ) : (
           <>
             <Animated.View
+              key={`checkin-step-${step}`}
               style={{
                 flex: 1,
                 alignItems: 'center',
@@ -711,7 +891,6 @@ export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
               }}
             >
               {renderQuestion()}
-              {!!saveError && <Text style={{ color: palette.subdued, fontSize: 13, textAlign: 'center', marginTop: 22 }}>{saveError}</Text>}
             </Animated.View>
             <TouchableOpacity
               onPress={step === 4 ? finish : goNext}
@@ -724,6 +903,51 @@ export default function DailyCheckInFlow({ visible, onClose, onComplete }) {
               {saving ? <ActivityIndicator color={palette.onInk} /> : <Ionicons name="chevron-forward" size={24} color={palette.onInk} />}
             </TouchableOpacity>
           </>
+        )}
+        {visible && toast && (
+          <Animated.View
+            pointerEvents="box-none"
+            style={{
+              position: 'absolute',
+              top: Math.max(insets.top, Platform.OS === 'android' ? 24 : 16) + 8,
+              left: 16,
+              right: 16,
+              alignItems: 'center',
+              zIndex: 999999,
+              elevation: 999999,
+              opacity: toastOpacity,
+              transform: [{ translateY: toastTranslateY }],
+            }}
+          >
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={hideToast}
+              accessibilityRole="alert"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                width: '100%',
+                maxWidth: 440,
+                backgroundColor: '#180407',
+                borderColor: toast.type === 'success' ? 'rgba(16, 185, 129, 0.45)' : toast.type === 'info' ? 'rgba(56, 189, 248, 0.45)' : 'rgba(239, 68, 68, 0.5)',
+                borderWidth: 1.2,
+                borderRadius: 26,
+                paddingVertical: 10,
+                paddingHorizontal: 14,
+              }}
+            >
+              <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginRight: 10, backgroundColor: toast.type === 'success' ? 'rgba(16, 185, 129, 0.16)' : toast.type === 'info' ? 'rgba(56, 189, 248, 0.16)' : 'rgba(239, 68, 68, 0.16)' }}>
+                <Ionicons name={toast.type === 'success' ? 'checkmark-circle' : toast.type === 'info' ? 'information-circle' : 'alert-circle'} size={20} color={toast.type === 'success' ? '#C81E3A' : toast.type === 'info' ? '#38BDF8' : '#EF4444'} />
+              </View>
+              <View style={{ flex: 1, justifyContent: 'center' }}>
+                {!!toast.title && <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700', marginBottom: 2 }}>{toast.title}</Text>}
+                <Text style={{ color: '#CBD5E1', fontSize: 12.5, fontWeight: '500', lineHeight: 17 }} numberOfLines={3}>{toast.message}</Text>
+              </View>
+              <TouchableOpacity onPress={hideToast} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: 4, marginLeft: 6 }}>
+                <Ionicons name="close" size={16} color="rgba(255,255,255,0.5)" />
+              </TouchableOpacity>
+            </TouchableOpacity>
+          </Animated.View>
         )}
       </View>
     </Modal>
