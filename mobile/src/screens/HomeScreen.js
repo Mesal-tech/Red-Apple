@@ -24,6 +24,7 @@ import streakService from '../services/streakService';
 import StreakModal from '../components/StreakModal';
 import aiService from '../services/aiService';
 import DailyCheckInFlow from '../components/DailyCheckInFlow';
+import CycleParticleBlob from '../components/CycleParticleBlob';
 import CycleHistoryTrends from '../components/CycleHistoryTrends';
 
 function SummarySkeleton({ theme, isDarkMode, style }) {
@@ -229,9 +230,11 @@ export default function HomeScreen({
   const refreshCycleSnapshotRef = useRef(null);
   const hasLoadedCycleRef = useRef(false);
   const lastCycleFetchAtRef = useRef(0);
+  const lastCyclePredictionInputKeyRef = useRef(null);
   const [selectedCycleDate, setSelectedCycleDate] = useState(() => new Date());
   const [isCycleLoading, setIsCycleLoading] = useState(true);
-  const showCycleLoadingState = isCycleLoading;
+  const [isCyclePredictionUpdating, setIsCyclePredictionUpdating] = useState(false);
+  const showCycleLoadingState = isCycleLoading || isCyclePredictionUpdating;
   const cycleSwipeResponder = useRef(PanResponder.create({
     onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 20 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
     onPanResponderRelease: (_, gesture) => {
@@ -276,12 +279,26 @@ export default function HomeScreen({
         if (!profile?.lastPeriodDate) {
           hasLoadedCycleRef.current = true;
           lastCycleFetchAtRef.current = Date.now();
+          lastCyclePredictionInputKeyRef.current = null;
           if (!cancelled) {
             setCycleSnapshot(null);
+            setIsCyclePredictionUpdating(false);
             setIsCycleLoading(false);
           }
           return;
         }
+        const periodDateKeys = (history?.logs || [])
+          .filter((entry) => entry?.isPeriodDay || (entry?.flow && !['none', 'no', 'false'].includes(String(entry.flow).toLowerCase())))
+          .map((entry) => String(entry.date || entry.startDate || '').slice(0, 10))
+          .filter(Boolean);
+        const predictionInputKey = JSON.stringify({
+          lastPeriodDate: profile.lastPeriodDate,
+          cycleLength: profile.cycleLength,
+          periodDuration: profile.periodDuration,
+          periodDateKeys,
+        });
+        const shouldShowPredictionLoader = predictionInputKey !== lastCyclePredictionInputKeyRef.current;
+        if (!cancelled) setIsCyclePredictionUpdating(shouldShowPredictionLoader);
         let prediction = computeLocalFertilityPrediction(
           profile.lastPeriodDate,
           profile.periodDuration,
@@ -296,13 +313,10 @@ export default function HomeScreen({
             }) || prediction;
           } catch (_) { }
         }
-        const periodDateKeys = (history?.logs || [])
-          .filter((entry) => entry?.isPeriodDay || (entry?.flow && !['none', 'no', 'false'].includes(String(entry.flow).toLowerCase())))
-          .map((entry) => String(entry.date || entry.startDate || '').slice(0, 10))
-          .filter(Boolean);
         if (!cancelled) {
           hasLoadedCycleRef.current = true;
           lastCycleFetchAtRef.current = Date.now();
+          lastCyclePredictionInputKeyRef.current = predictionInputKey;
           setCycleSnapshot({
             ...prediction,
             periodDateKeys,
@@ -311,12 +325,14 @@ export default function HomeScreen({
             cycleLength: profile.cycleLength,
             periodDuration: profile.periodDuration,
           });
+          setIsCyclePredictionUpdating(false);
           setIsCycleLoading(false);
         }
       } catch (_) {
         if (!cancelled) {
           setIsDailyCheckInStatusLoading(false);
           setCycleSnapshot(null);
+          setIsCyclePredictionUpdating(false);
           setIsCycleLoading(false);
         }
       }
@@ -324,7 +340,7 @@ export default function HomeScreen({
     refreshCycleSnapshotRef.current = loadCycleSnapshot;
     loadCycleSnapshot({ showLoader: true, force: true });
     const unsubscribe = navigation?.addListener?.('focus', () => {
-      loadCycleSnapshot({ showLoader: !hasLoadedCycleRef.current, force: false });
+      loadCycleSnapshot({ showLoader: false, force: true });
     });
     return () => {
       cancelled = true;
@@ -510,25 +526,26 @@ export default function HomeScreen({
             <Text style={{ color: theme.textPrimary, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>
               {showCycleLoadingState ? 'Cycle forecast' : selectedCycleSnapshot ? ovulationTitle : 'Your cycle'}
             </Text>
-            {showCycleLoadingState || selectedCycleSnapshot ? (
+            {showCycleLoadingState ? (
+              <View style={{ alignItems: 'center', marginTop: 3 }}>
+                <CycleParticleBlob color={isDarkMode ? '#E5E5E5' : colors.primary} />
+                <Text
+                  pointerEvents="none"
+                  style={{ marginTop: 7, color: theme.textSecondary, fontSize: 13, lineHeight: 18, textAlign: 'center' }}
+                >
+                  Loading your cycle details…
+                </Text>
+              </View>
+            ) : selectedCycleSnapshot ? (
               <OvulationCountdownValue
-                value={showCycleLoadingState ? null : ovulationCountdown}
+                value={ovulationCountdown}
                 theme={theme}
                 isDarkMode={isDarkMode}
               />
             ) : (
-              <Text style={{ color: theme.textPrimary, fontSize: 28, lineHeight: 36, fontWeight: '800', textAlign: 'center', marginTop: 3 }}>Add your details</Text>
+              <View style={{ height: 52, marginTop: 3 }} />
             )}
-            {showCycleLoadingState ? (
-              <>
-                <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 25, height: 20 }}>
-                  <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: 200, height: 14, borderRadius: 7 }} />
-                </View>
-                <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 8, height: 16 }}>
-                  <SummarySkeleton theme={theme} isDarkMode={isDarkMode} style={{ width: 132, height: 11, borderRadius: 6 }} />
-                </View>
-              </>
-            ) : selectedCycleSnapshot ? (
+            {!showCycleLoadingState && selectedCycleSnapshot ? (
               <>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 25, height: 20, gap: 5 }}>
                   <Text style={{ color: theme.textPrimary, fontSize: 15, lineHeight: 20, textAlign: 'center' }}>{chanceLabel}</Text>
@@ -538,11 +555,11 @@ export default function HomeScreen({
                   Cycle day {selectedCycleSnapshot.currentCycleDay || '—'} · {(selectedCycleSnapshot.currentPhase || 'cycle').replace(/^./, (letter) => letter.toUpperCase())}
                 </Text>
               </>
-            ) : (
+            ) : !showCycleLoadingState ? (
               <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 12 }}>
                 Log your last period to see a personalized estimate.
               </Text>
-            )}
+            ) : null}
           </View>
 
           <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 30 }}>
